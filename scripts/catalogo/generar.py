@@ -4,7 +4,7 @@ Genera el catálogo de seguros a partir de catalogo.json.
 
 Salidas:
   seguros.html     catálogo con buscador, filtros y preguntas frecuentes
-  index.html       opciones del formulario de cotización, entre las marcas
+  cotizar.html     opciones del formulario de cotización, entre las marcas
                    RAMAS:INICIO/FIN y POLIZAS:INICIO/FIN
 
 catalogo.json es la fuente de verdad del contenido (13 ramas, 71 pólizas).
@@ -153,7 +153,7 @@ def plano(t: str) -> str:
 
 
 def enlace_cotizar(nombre: str) -> str:
-    return 'index.html?seguro=' + quote(nombre) + '#contacto'
+    return 'cotizar.html?seguro=' + quote(nombre) + '#contacto'
 
 
 def faq_html(f: dict, id_: str) -> str:
@@ -264,14 +264,6 @@ jsonld = json.dumps({
 pagina = f'''<!DOCTYPE html>
 <html lang="es">
 <head>
-  <!-- Google tag (gtag.js): Google Ads AW-18515961236 -->
-  <script async src="https://www.googletagmanager.com/gtag/js?id=AW-18515961236"></script>
-  <script>
-    window.dataLayer = window.dataLayer || [];
-    function gtag(){{dataLayer.push(arguments);}}
-    gtag('js', new Date());
-    gtag('config', 'AW-18515961236');
-  </script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="description" content="{total_polizas} pólizas de Seguros del Estado explicadas en lenguaje claro: cumplimiento, responsabilidad civil, autos, hogar, vida y salud. Cotiza desde toda Colombia.">
@@ -293,7 +285,7 @@ pagina = f'''<!DOCTYPE html>
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
 
   <link rel="preload" href="assets/fonts/montserrat-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="css/iconos.css?v=1">
+  <link rel="stylesheet" href="css/iconos.css?v=2">
   <link rel="stylesheet" href="css/styles.css?v=11">
   <link rel="stylesheet" href="css/articulo.css?v=4">
   <link rel="stylesheet" href="css/catalogo.css?v=3">
@@ -306,15 +298,16 @@ pagina = f'''<!DOCTYPE html>
 
   <header class="header" id="header">
     <div class="container">
-      <a href="index.html" class="logo">
+      <a href="./" class="logo">
         <img src="assets/img/logo-web.png" alt="AsiSeguros" width="90" height="55">
       </a>
       <nav>
         <ul class="nav-menu">
-          <li><a href="index.html#inicio">Inicio</a></li>
+          <li><a href="./">Inicio</a></li>
+          <li><a href="asistencias/">Asistencias</a></li>
           <li class="active"><a href="seguros.html">Seguros y preguntas</a></li>
           <li><a href="#siniestros">¿Tuviste un siniestro?</a></li>
-          <li><a href="index.html#contacto">Contacto</a></li>
+          <li><a href="cotizar.html#contacto">Contacto</a></li>
         </ul>
       </nav>
     </div>
@@ -342,7 +335,7 @@ pagina = f'''<!DOCTYPE html>
         <a href="assets/docs/portafolio-asiseguros-2026.pdf" class="btn btn-primary" download>
           <i class="fas fa-file-pdf"></i> Descargar portafolio (PDF)
         </a>
-        <a href="index.html#contacto" class="btn btn-secondary">
+        <a href="cotizar.html#contacto" class="btn btn-secondary">
           <i class="fas fa-file-signature"></i> Solicitar asesoría
         </a>
       </div>
@@ -391,7 +384,7 @@ pagina = f'''<!DOCTYPE html>
       <div class="cat-vacio" id="catVacio" hidden>
         <h2>No encontramos pólizas con esos filtros</h2>
         <p>Prueba con otras palabras o quita algún filtro. Si no sabes qué póliza necesitas,
-          <a href="index.html?seguro=Otro#contacto">cuéntanos tu caso</a> y te orientamos sin costo.</p>
+          <a href="cotizar.html?seguro=Otro#contacto">cuéntanos tu caso</a> y te orientamos sin costo.</p>
       </div>
 
 {''.join(bloques)}
@@ -433,7 +426,7 @@ pagina = f'''<!DOCTYPE html>
       <div class="art-cta cat-cta">
         <h3>¿No sabes cuál póliza necesitas?</h3>
         <p>Cuéntanos qué quieres proteger y un asesor te responde en menos de 24 horas, sin costo.</p>
-        <a href="index.html?seguro=Otro#contacto" class="btn btn-primary">
+        <a href="cotizar.html?seguro=Otro#contacto" class="btn btn-primary">
           <i class="fas fa-file-signature"></i> Solicitar asesoría
         </a>
       </div>
@@ -471,8 +464,9 @@ pagina = f'''<!DOCTYPE html>
     <i class="fab fa-whatsapp"></i>
   </a>
 
-  <script src="js/main.js?v=10"></script>
+  <script src="js/main.js?v=12"></script>
   <script src="js/catalogo.js?v=1"></script>
+  <script src="js/cookies.js?v=1"></script>
   <script src="js/conversiones.js?v=3"></script>
 </body>
 </html>
@@ -489,7 +483,7 @@ for r in DATOS['ramas']:
             for p in r['polizas'] if p['slug'] not in SIN_COTIZACION]
     ramas_form.append({'id': r['id'], 'nombre': r['nombre'], 'polizas': pols})
 
-# ---------------------------------------------------------------- index.html
+# ---------------------------------------------------------------- cotizar.html
 opciones = []
 for r in ramas_form:
     opciones.append(f'                <optgroup label="{e(r["nombre"])}" data-rama="{r["id"]}">')
@@ -502,12 +496,12 @@ opciones.append('                <option value="Otro">No sé cuál necesito: qui
 ramas_sel = [f'                <option value="{r["id"]}">{e(r["nombre"])}</option>' for r in ramas_form]
 ramas_sel.append('                <option value="otro">No estoy seguro</option>')
 
-idx = (RAIZ / 'index.html').read_text(encoding='utf-8')
+idx = (RAIZ / 'cotizar.html').read_text(encoding='utf-8')
 for marca, contenido in (('POLIZAS', opciones), ('RAMAS', ramas_sel)):
     patron = re.compile(rf'(<!-- {marca}:INICIO[^>]*-->).*?(\n *<!-- {marca}:FIN -->)', re.S)
-    assert patron.search(idx), f'Faltan las marcas {marca} en index.html'
+    assert patron.search(idx), f'Faltan las marcas {marca} en cotizar.html'
     idx = patron.sub(lambda m: m.group(1) + '\n' + '\n'.join(contenido) + m.group(2), idx)
-(RAIZ / 'index.html').write_text(idx, encoding='utf-8')
+(RAIZ / 'cotizar.html').write_text(idx, encoding='utf-8')
 
 print(f'seguros.html: {len(DATOS["ramas"])} ramas, {total_polizas} pólizas, {total_preguntas} preguntas')
-print(f'index.html: {sum(len(r["polizas"]) for r in ramas_form)} pólizas cotizables')
+print(f'cotizar.html: {sum(len(r["polizas"]) for r in ramas_form)} pólizas cotizables')

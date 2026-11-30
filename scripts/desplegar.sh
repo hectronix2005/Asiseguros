@@ -80,7 +80,7 @@ if [ "$ULTIMO" = "$AHORA" ]; then
 fi
 
 # Páginas
-cp -f index.html 404.html asesoria-juridica.html \
+cp -f index.html cotizar.html 404.html asesoria-juridica.html \
       poliza-de-cumplimiento.html todo-riesgo-contratista.html \
       responsabilidad-civil-extracontractual.html poliza-de-manejo.html \
       seguro-transporte-de-carga.html seguros.html \
@@ -92,6 +92,10 @@ cp -f index.html 404.html asesoria-juridica.html \
       poliza-responsabilidad-civil-servidores-publicos.html poliza-responsabilidad-del-transportador.html \
       rce-para-contratos-estatales.html requisitos-poliza-de-cumplimiento.html \
       seguro-areas-comunes-propiedad-horizontal.html seguro-maquinaria-amarilla.html "$DESTINO/"
+
+# Página de asistencias
+mkdir -p "$DESTINO/asistencias"
+cp -f asistencias/index.html "$DESTINO/asistencias/"
 
 # Servidor e indexación
 cp -f .htaccess robots.txt sitemap.xml "$DESTINO/"
@@ -111,7 +115,9 @@ cp -f assets/img/logo.png assets/img/logo-web.png assets/img/og-asiseguros.jpg a
       assets/img/banner2.webp assets/img/nosotros.webp assets/img/proceso.webp assets/img/autos.webp \
       assets/img/card-personas.webp assets/img/card-automoviles.webp \
       assets/img/card-generales.webp assets/img/card-empresariales.webp \
-      assets/img/seguros-del-estado.png "$DESTINO/assets/img/"
+      assets/img/seguros-del-estado.png \
+      assets/img/asistencias-hero.jpg assets/img/1mes.jpg assets/img/3meses.jpg assets/img/unano.jpg \
+      "$DESTINO/assets/img/"
 
 # Fuentes alojadas en el sitio: Montserrat y el subconjunto de íconos
 mkdir -p "$DESTINO/assets/fonts"

@@ -3,40 +3,136 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="ASI – Asistencias confiables en Colombia. Legal, vial, odontológica y médica cuando más lo necesitas.">
-  <meta name="keywords" content="asistencia legal, asistencia vial, asistencia medica, asistencia odontologica, ASI, asiseguros colombia">
+  <meta name="description" content="Planes de asistencia legal, vial, médica y odontológica en Colombia: por 1 mes, 3 meses o 1 año. Mira los precios y solicita el tuyo por WhatsApp.">
   <meta name="author" content="AsiSeguros">
   <meta name="robots" content="index, follow">
-  <meta property="og:title" content="ASI – Asistencias confiables cuando más las necesitas">
-  <meta property="og:description" content="Legal, vial, odontológica y médica. Elige tu plan ASI y solicita asistencia cuando y donde lo requieras.">
+  <meta property="og:title" content="Asistencia legal, vial, médica y odontológica | AsiSeguros">
+  <meta property="og:description" content="Planes de asistencia legal, vial, médica y odontológica en Colombia: por 1 mes, 3 meses o 1 año. Mira los precios y solicita el tuyo por WhatsApp.">
   <meta property="og:type" content="website">
-  <meta property="og:url" content="https://www.asiseguros.com/">
+  <meta property="og:url" content="https://www.asiseguros.com/asistencias/">
   <meta property="og:locale" content="es_CO">
-  <link rel="canonical" href="https://www.asiseguros.com/">
-  <title>ASI – Asistencias confiables cuando más las necesitas</title>
+  <meta property="og:image" content="https://www.asiseguros.com/assets/img/og-asiseguros.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="canonical" href="https://www.asiseguros.com/asistencias/">
+  <title>Asistencia legal, vial, médica y odontológica | AsiSeguros</title>
 
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-  <link rel="stylesheet" href="../css/styles.css?v=4">
+  <link rel="icon" href="../favicon.ico" sizes="any">
+  <link rel="icon" type="image/png" sizes="32x32" href="../favicon-32x32.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="../favicon-16x16.png">
+  <link rel="apple-touch-icon" href="../apple-touch-icon.png">
+
+  <link rel="preload" href="../assets/fonts/montserrat-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../css/iconos.css?v=2">
+  <link rel="stylesheet" href="../css/styles.css?v=11">
+  <style>
+    /* Aviso de privacidad previo a WhatsApp (Ley 1581 de 2012) */
+    .wa-modal { position: fixed; inset: 0; z-index: 9999; display: none; align-items: center; justify-content: center; padding: 20px; background: rgba(10,26,48,.6); }
+    .wa-modal.abierto { display: flex; }
+    .wa-modal-caja { background: #fff; border-radius: 16px; max-width: 460px; width: 100%; padding: 28px; box-shadow: 0 20px 60px rgba(0,0,0,.25); }
+    .wa-modal-caja h3 { font-size: 1.15rem; color: var(--primary); margin-bottom: 12px; display: flex; align-items: center; gap: 10px; }
+    .wa-modal-caja p { font-size: 0.87rem; line-height: 1.65; color: var(--gray-500); margin-bottom: 12px; }
+    .wa-modal-caja a { color: var(--primary); text-decoration: underline; }
+    .wa-modal-acciones { display: flex; gap: 10px; margin-top: 20px; flex-wrap: wrap; }
+    .wa-modal-acciones .btn { flex: 1; justify-content: center; min-width: 140px; }
+
+
+    /* Casilla de autorización de datos personales (Ley 1581 de 2012) */
+    .form-consent { margin-bottom: 20px; }
+    .consent-label { display: flex; align-items: flex-start; gap: 10px; font-size: 0.8rem; line-height: 1.5; color: var(--gray-500, #6b7280); font-weight: 400; cursor: pointer; }
+    .consent-label input[type="checkbox"] { flex: 0 0 auto; width: 16px; height: 16px; margin-top: 2px; accent-color: var(--accent, #c8a04a); cursor: pointer; }
+    .consent-label a { color: var(--primary, #0f2f5e); text-decoration: underline; }
+    .form-consent.consent-error .consent-label { color: #ef4444; }
+    .form-consent.consent-error input[type="checkbox"] { outline: 2px solid #ef4444; outline-offset: 2px; }
+
+    .campo-trampa { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+    .form-aviso { display: none; margin-bottom: 16px; padding: 14px 16px; border-radius: 10px; font-size: 0.88rem; line-height: 1.55; }
+    .form-aviso.ok { display: block; background: #ecfdf5; border: 1px solid #a7f3d0; color: #065f46; }
+    .form-aviso.error { display: block; background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; }
+    .form-aviso strong { display: block; margin-bottom: 4px; }
+    .footer-legal-note { font-size: .75rem; line-height: 1.7; opacity: .7; margin-top: 14px; }
+
+    .art-migas { font-size: .8rem; margin-bottom: 18px; }
+    .art-migas ol { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; margin: 0; padding: 0; }
+    .art-migas li { font-size: .8rem; margin: 0; color: var(--gray-500); }
+    .art-migas li + li::before { content: "/"; margin-right: 6px; }
+    .art-migas a { color: var(--gray-500); }
+    .hero .art-migas, .hero .art-migas a, .hero .art-migas li { color: #fff; }
+    /* Menú de 9 elementos: se compacta en pantallas intermedias para que no se parta */
+    @media (min-width: 769px) and (max-width: 1199px) {
+      .header .nav-menu { gap: 0; }
+      .header .nav-menu > li > a { padding-left: 6px; padding-right: 6px; font-size: .74rem; white-space: nowrap; }
+      .header .nav-cta, .header .nav-menu > li:nth-child(3) { display: none; }
+    }
+  </style>
 
   <script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
   {
-    "@context": "https://schema.org",
+   "@type": "Service",
+   "name": "Planes de asistencia ASI",
+   "serviceType": "Asistencia legal, vial, odontológica y médica",
+   "url": "https://www.asiseguros.com/asistencias/",
+   "description": "Planes de asistencia legal, vial, médica y odontológica en Colombia: por 1 mes, 3 meses o 1 año. Mira los precios y solicita el tuyo por WhatsApp.",
+   "areaServed": {
+    "@type": "Country",
+    "name": "Colombia"
+   },
+   "provider": {
     "@type": "Organization",
     "name": "AsiSeguros",
-    "url": "https://www.asiseguros.com",
-    "description": "Asistencias legales, viales, odontológicas y médicas en Colombia.",
+    "legalName": "ASISEGUROS LTDA",
+    "url": "https://www.asiseguros.com/",
     "telephone": "+573160108134",
-    "email": "asistencias@asiseguros.com",
-    "sameAs": [
-      "https://www.facebook.com/profile.php?id=61556481256358",
-      "https://www.instagram.com/asisegurosasiste/",
-      "https://www.tiktok.com/@asiseguros",
-      "https://www.linkedin.com/company/asi-seguros/"
-    ]
+    "email": "ventas@asiseguros.com",
+    "logo": "https://www.asiseguros.com/apple-touch-icon.png"
+   },
+   "offers": [
+    {
+     "@type": "Offer",
+     "name": "Plan ASI X 1 Mes",
+     "price": "25000",
+     "priceCurrency": "COP",
+     "url": "https://www.asiseguros.com/asistencias/#planes"
+    },
+    {
+     "@type": "Offer",
+     "name": "Plan ASI X 3 Meses",
+     "price": "74000",
+     "priceCurrency": "COP",
+     "url": "https://www.asiseguros.com/asistencias/#planes"
+    },
+    {
+     "@type": "Offer",
+     "name": "Plan ASI X 1 Año",
+     "price": "290000",
+     "priceCurrency": "COP",
+     "url": "https://www.asiseguros.com/asistencias/#planes"
+    }
+   ]
+  },
+  {
+   "@type": "BreadcrumbList",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "name": "Inicio",
+     "item": "https://www.asiseguros.com/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "name": "Asistencias",
+     "item": "https://www.asiseguros.com/asistencias/"
+    }
+   ]
   }
+ ]
+}
   </script>
 </head>
 <body>
@@ -48,8 +144,8 @@
         <a href="tel:+573160108134">
           <i class="fas fa-phone-alt"></i> +57 316 0108134
         </a>
-        <a href="mailto:asistencias@asiseguros.com">
-          <i class="fas fa-envelope"></i> asistencias@asiseguros.com
+        <a href="mailto:ventas@asiseguros.com">
+          <i class="fas fa-envelope"></i> ventas@asiseguros.com
         </a>
         <span><i class="fas fa-clock"></i> Lun - Vie: 8:00 AM - 6:00 PM</span>
       </div>
@@ -65,13 +161,14 @@
   <!-- ========== HEADER ========== -->
   <header class="header" id="header">
     <div class="container">
-      <a href="/" class="logo">
-        <img src="../assets/img/logo.png" alt="AsiSeguros" height="55">
+      <a href="../" class="logo">
+        <img src="../assets/img/logo-web.png" alt="AsiSeguros" width="90" height="55">
       </a>
 
       <nav>
         <ul class="nav-menu" id="navMenu">
-          <li><a href="#inicio">Inicio</a></li>
+          <li><a href="../">Inicio</a></li>
+          <li><a href="../seguros.html">Seguros</a></li>
           <li><a href="#como-funciona">¿Cómo funciona?</a></li>
           <li>
             <a href="#asistencias">Asistencias <i class="fas fa-chevron-down" style="font-size:0.65rem"></i></a>
@@ -99,7 +196,7 @@
         </ul>
       </nav>
 
-      <div class="menu-toggle" id="menuToggle" aria-label="Abrir menú">
+      <div class="menu-toggle" id="menuToggle" role="button" aria-label="Abrir menú">
         <span></span>
         <span></span>
         <span></span>
@@ -107,19 +204,21 @@
     </div>
   </header>
 
+  <main>
   <!-- ========== HERO ========== -->
   <section class="hero" id="inicio">
     <div class="container">
       <div class="hero-content">
+        <nav class="art-migas" aria-label="Ruta"><ol><li><a href="../">Inicio</a></li><li aria-current="page">Asistencias</li></ol></nav>
         <div class="hero-badge">
-          <i class="fas fa-shield-halved"></i> Asistencias en Colombia
+          <i class="fas fa-shield-halved"></i> ASI · Tu aliado en cada momento
         </div>
         <h1>
-          Sabemos lo importante que es contar con asistencias <span class="highlight">confiables en esos momentos inesperados</span>
+          Asistencia legal, vial, médica y odontológica <span class="highlight">en Colombia</span>
         </h1>
         <p class="hero-text">
-          Somos ASI, tu aliado en cada momento. Asistencia legal, vial, odontológica y médica
-          cuando y donde más lo necesites.
+          Sabemos lo importante que es contar con asistencias confiables en esos momentos
+          inesperados. Somos ASI, tu aliado cuando y donde más lo necesites.
         </p>
         <div class="hero-buttons">
           <a href="#planes" class="btn btn-primary">
@@ -130,10 +229,6 @@
           </a>
         </div>
         <div class="hero-stats">
-          <div class="hero-stat">
-            <div class="hero-stat-number" id="heroAfiliados">0</div>
-            <div class="hero-stat-label">Afiliados</div>
-          </div>
           <div class="hero-stat">
             <div class="hero-stat-number">4</div>
             <div class="hero-stat-label">Asistencias</div>
@@ -147,7 +242,7 @@
 
       <div class="hero-image">
         <div class="hero-image-wrapper">
-          <img src="../assets/img/banner1.png"
+          <img src="../assets/img/asistencias-hero.jpg"
                alt="ASI Asistencias confiables"
                width="600" height="500"
                loading="eager">
@@ -201,8 +296,8 @@
           <div class="step-icon">
             <i class="fas fa-user-plus"></i>
           </div>
-          <h3>Regístrate</h3>
-          <p>Regístrate o inicia sesión si ya tienes una cuenta.</p>
+          <h3>Escríbenos</h3>
+          <p>Cuéntanos qué necesitas por WhatsApp o por el formulario.</p>
         </div>
 
         <div class="step-card reveal">
@@ -298,7 +393,7 @@
         <div class="plan-card reveal">
           <div class="plan-offer-badge">¡Oferta!</div>
           <div class="plan-img-wrap">
-            <img src="../assets/img/1mes.jpg" alt="Plan ASI 1 Mes" loading="lazy">
+            <img src="../assets/img/3meses.jpg" width="510" height="800" alt="Plan ASI mensual por $25.000" loading="lazy">
           </div>
           <div class="plan-body">
             <h3>Plan ASI X 1 Mes</h3>
@@ -328,7 +423,7 @@
           <div class="plan-popular-badge">Más popular</div>
           <div class="plan-offer-badge">¡Oferta!</div>
           <div class="plan-img-wrap">
-            <img src="../assets/img/3meses.jpg" alt="Plan ASI 3 Meses" loading="lazy">
+            <img src="../assets/img/1mes.jpg" width="510" height="800" alt="Plan ASI trimestral por $74.000" loading="lazy">
           </div>
           <div class="plan-body">
             <h3>Plan ASI X 3 Meses</h3>
@@ -357,7 +452,7 @@
         <div class="plan-card reveal">
           <div class="plan-offer-badge">¡Oferta!</div>
           <div class="plan-img-wrap">
-            <img src="../assets/img/unano.jpg" alt="Plan ASI 1 Año" loading="lazy">
+            <img src="../assets/img/unano.jpg" width="510" height="800" alt="Plan ASI anual por $290.000" loading="lazy">
           </div>
           <div class="plan-body">
             <h3>Plan ASI X 1 Año</h3>
@@ -391,10 +486,6 @@
     <div class="container">
       <div class="community-banner reveal">
         <h2>¡Únete a una comunidad así de protegida!</h2>
-        <div class="community-counter-wrap">
-          <span class="community-number stat-number" data-target="0" data-suffix="">0</span>
-          <span class="community-label">Afiliados hoy</span>
-        </div>
         <a href="#planes" class="btn btn-secondary">
           <i class="fas fa-shield-halved"></i> Únete ahora
         </a>
@@ -505,7 +596,7 @@
           <a href="#planes" class="btn btn-primary">
             <i class="fas fa-shield-halved"></i> Ver planes ASI
           </a>
-          <a href="https://wa.me/573160108134?text=Hola%2C%20quiero%20información%20sobre%20los%20planes%20ASI" target="_blank" class="btn btn-secondary">
+          <a href="https://wa.me/573160108134?text=Hola%2C%20quiero%20información%20sobre%20los%20planes%20ASI" target="_blank" rel="noopener" class="btn btn-secondary">
             <i class="fab fa-whatsapp"></i> Escríbenos por WhatsApp
           </a>
         </div>
@@ -538,7 +629,7 @@
             </div>
             <div class="contact-detail-text">
               <strong>Correo electrónico</strong>
-              <a href="mailto:asistencias@asiseguros.com">asistencias@asiseguros.com</a>
+              <a href="mailto:ventas@asiseguros.com">ventas@asiseguros.com</a>
             </div>
           </div>
 
@@ -566,7 +657,7 @@
 
       <div class="contact-form-wrapper reveal">
         <h3><i class="fas fa-headset" style="color: var(--accent); margin-right: 8px;"></i>Solicita información</h3>
-        <form id="contactForm" data-whatsapp="573160108134">
+        <form id="contactForm" method="post" action="../api/cotizacion.php" data-whatsapp="573160108134" data-consent-version="2026-11-30-asistencias">
           <div class="form-row">
             <div class="form-group">
               <label for="nombre">Nombre completo *</label>
@@ -585,20 +676,20 @@
             </div>
             <div class="form-group">
               <label for="tipo_asistencia">Tipo de asistencia *</label>
-              <select id="tipo_asistencia" name="tipo_asistencia" required>
+              <select id="tipo_asistencia" name="tipo_seguro" required>
                 <option value="" disabled selected>Selecciona una opción</option>
                 <optgroup label="Asistencias">
-                  <option value="Legal">Asistencia Legal</option>
-                  <option value="Vial">Asistencia Vial</option>
-                  <option value="Odontológica">Asistencia Odontológica</option>
-                  <option value="Médica">Asistencia Médica</option>
+                  <option value="Asistencias: Asistencia Legal">Asistencia Legal</option>
+                  <option value="Asistencias: Asistencia Vial">Asistencia Vial</option>
+                  <option value="Asistencias: Asistencia Odontológica">Asistencia Odontológica</option>
+                  <option value="Asistencias: Asistencia Médica">Asistencia Médica</option>
                 </optgroup>
                 <optgroup label="Planes">
-                  <option value="Plan 1 Mes">Plan ASI X 1 Mes</option>
-                  <option value="Plan 3 Meses">Plan ASI X 3 Meses</option>
-                  <option value="Plan 1 Año">Plan ASI X 1 Año</option>
+                  <option value="Asistencias: Plan ASI X 1 Mes">Plan ASI X 1 Mes</option>
+                  <option value="Asistencias: Plan ASI X 3 Meses">Plan ASI X 3 Meses</option>
+                  <option value="Asistencias: Plan ASI X 1 Año">Plan ASI X 1 Año</option>
                 </optgroup>
-                <option value="Otro">Otro</option>
+                <option value="Asistencias: Otro">Otro</option>
               </select>
             </div>
           </div>
@@ -608,6 +699,18 @@
             <textarea id="mensaje" name="mensaje" placeholder="Cuéntanos qué necesitas..." rows="4"></textarea>
           </div>
 
+          <div class="form-group form-consent">
+            <label class="consent-label" for="autorizacion_datos">
+              <input type="checkbox" id="autorizacion_datos" name="autorizacion_datos" required>
+              <span><span id="autorizacionTexto">Autorizo a AsiSeguros el tratamiento de mis datos personales para ser contactado con información sobre planes de asistencia, conforme a la Ley 1581 de 2012 y a la Política de Tratamiento de Datos.</span>
+              <a href="../politica-tratamiento-datos.html" target="_blank" rel="noopener">Ver la política</a> *</span>
+            </label>
+          </div>
+          <div class="campo-trampa" aria-hidden="true">
+            <label for="empresa_web">No rellenar</label>
+            <input type="text" id="empresa_web" name="empresa_web" tabindex="-1" autocomplete="off">
+          </div>
+          <div class="form-aviso" id="formAviso" role="status" aria-live="polite"></div>
           <button type="submit" class="btn btn-primary">
             <i class="fas fa-paper-plane"></i> Enviar mensaje
           </button>
@@ -616,12 +719,14 @@
     </div>
   </section>
 
+  </main>
+
   <!-- ========== FOOTER ========== -->
   <footer class="footer">
     <div class="container">
       <div class="footer-grid">
         <div class="footer-brand">
-          <img src="../assets/img/logo.png" alt="AsiSeguros" class="footer-logo">
+          <img src="../assets/img/logo-web.png" alt="AsiSeguros" class="footer-logo" width="90" height="55">
           <p>
             Asistencias legales, viales, odontológicas y médicas para tu tranquilidad
             y comodidad en cada paso de tu vida. En ASI, tu bienestar es nuestra misión.
@@ -665,7 +770,7 @@
           </div>
           <div class="footer-contact-item">
             <i class="fas fa-envelope"></i>
-            <a href="mailto:asistencias@asiseguros.com">asistencias@asiseguros.com</a>
+            <a href="mailto:ventas@asiseguros.com">ventas@asiseguros.com</a>
           </div>
           <div class="footer-contact-item">
             <i class="fas fa-clock"></i>
@@ -677,10 +782,13 @@
       <div class="footer-bottom">
         <span>&copy; 2026 AsiSeguros. Todos los derechos reservados.</span>
         <div class="footer-bottom-links">
-          <a href="#">Política de Privacidad</a>
-          <a href="#">Términos y Condiciones</a>
+          <a href="../politica-tratamiento-datos.html">Política de Privacidad</a>
+          <a href="../terminos-y-condiciones.html">Términos y Condiciones</a>
         </div>
       </div>
+      <p class="footer-legal-note">
+        AsiSeguros es el nombre comercial de ASISEGUROS LTDA, NIT 901.483.323-4. Calle 106 No. 51-19, piso 2, Bogotá D.C.
+      </p>
     </div>
   </footer>
 
@@ -716,6 +824,32 @@
     </div>
   </aside>
 
+  <!-- Aviso de privacidad previo a WhatsApp.
+       Legal: el canal de WhatsApp recolecta datos personales, así que hay que
+       informar antes de abrirlo, no después. -->
+  <div class="wa-modal" id="waModal" role="dialog" aria-modal="true" aria-labelledby="waModalTitulo">
+    <div class="wa-modal-caja">
+      <h3 id="waModalTitulo"><i class="fab fa-whatsapp" style="color:#25D366"></i> Antes de escribirnos</h3>
+      <p>
+        Al continuar abrirás una conversación de WhatsApp con <strong>AsiSeguros</strong>
+        (ASISEGUROS LTDA, NIT 901.483.323-4). Los datos que compartas por ese canal
+        —tu número, tu nombre y lo que nos cuentes— se tratarán únicamente para
+        atender tu solicitud y darte información sobre seguros y planes de asistencia.
+      </p>
+      <p>
+        Puedes conocer, actualizar, rectificar o suprimir tus datos escribiendo a
+        <a href="mailto:ventas@asiseguros.com">ventas@asiseguros.com</a>. Consulta la
+        <a href="../politica-tratamiento-datos.html" target="_blank" rel="noopener">Política de Tratamiento de Datos Personales</a>.
+      </p>
+      <div class="wa-modal-acciones">
+        <button type="button" class="btn btn-outline" data-wa-cancelar>Cancelar</button>
+        <a href="#" class="btn btn-primary" id="waContinuar" target="_blank" rel="noopener">
+          <i class="fab fa-whatsapp"></i> Entiendo, continuar
+        </a>
+      </div>
+    </div>
+  </div>
+
   <!-- ========== WHATSAPP FLOAT ========== -->
   <a href="https://wa.me/573160108134?text=Hola%2C%20quiero%20información%20sobre%20los%20planes%20ASI"
      class="whatsapp-float"
@@ -730,6 +864,8 @@
     <i class="fas fa-chevron-up"></i>
   </button>
 
-  <script src="../js/main.js?v=4"></script>
+  <script src="../js/main.js?v=12"></script>
+  <script src="../js/cookies.js?v=1"></script>
+  <script src="../js/conversiones.js?v=3"></script>
 </body>
 </html>

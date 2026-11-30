@@ -4,9 +4,9 @@
    CSS oficial. Si se agrega un ícono nuevo, hay que regenerar este archivo y las
    fuentes de assets/fonts. */
 @font-face { font-family: "Font Awesome 6 Free"; font-style: normal; font-weight: 900; font-display: block;
-  src: url("../assets/fonts/fa-solid-900-sub.woff2") format("woff2"); }
+  src: url("../assets/fonts/fa-solid-900-sub.woff2?v=2") format("woff2"); }
 @font-face { font-family: "Font Awesome 6 Brands"; font-style: normal; font-weight: 400; font-display: block;
-  src: url("../assets/fonts/fa-brands-400-sub.woff2") format("woff2"); }
+  src: url("../assets/fonts/fa-brands-400-sub.woff2?v=2") format("woff2"); }
 .fa,.fas,.fa-solid,.fab,.fa-brands{-moz-osx-font-smoothing:grayscale;-webkit-font-smoothing:antialiased;display:var(--fa-display,inline-block);font-style:normal;font-variant:normal;line-height:1;text-rendering:auto}
 .fa,.fas,.fa-solid{font-family:"Font Awesome 6 Free";font-weight:900}
 .fab,.fa-brands{font-family:"Font Awesome 6 Brands";font-weight:400}
@@ -20,14 +20,18 @@
 .fa-arrow-right:before{content:"\f061"}
 .fa-arrow-up-right-from-square:before{content:"\f08e"}
 .fa-bars:before{content:"\f0c9"}
+.fa-bolt:before{content:"\f0e7"}
 .fa-book-open:before{content:"\f518"}
 .fa-building:before{content:"\f1ad"}
 .fa-building-shield:before{content:"\e4d8"}
 .fa-bullhorn:before{content:"\f0a1"}
 .fa-car:before{content:"\f1b9"}
+.fa-car-burst:before{content:"\f5e1"}
 .fa-car-side:before{content:"\f5e4"}
+.fa-cart-shopping:before{content:"\f07a"}
 .fa-chart-bar:before{content:"\f080"}
 .fa-check:before{content:"\f00c"}
+.fa-check-circle:before{content:"\f058"}
 .fa-chevron-down:before{content:"\f078"}
 .fa-chevron-right:before{content:"\f054"}
 .fa-chevron-up:before{content:"\f077"}
@@ -38,11 +42,14 @@
 .fa-comments:before{content:"\f086"}
 .fa-edit:before{content:"\f044"}
 .fa-envelope:before{content:"\f0e0"}
+.fa-exclamation-triangle:before{content:"\f071"}
 .fa-external-link-alt:before{content:"\f35d"}
 .fa-eye:before{content:"\f06e"}
 .fa-facebook:before{content:"\f09a"}
 .fa-facebook-f:before{content:"\f39e"}
+.fa-file-circle-check:before{content:"\e5a0"}
 .fa-file-contract:before{content:"\f56c"}
+.fa-file-lines:before{content:"\f15c"}
 .fa-file-pdf:before{content:"\f1c1"}
 .fa-file-signature:before{content:"\f573"}
 .fa-gauge-high:before{content:"\f625"}
@@ -51,10 +58,12 @@
 .fa-handshake:before{content:"\f2b5"}
 .fa-handshake-angle:before{content:"\f4c4"}
 .fa-hashtag:before{content:"\23"}
+.fa-headset:before{content:"\f590"}
 .fa-heart-pulse:before{content:"\f21e"}
 .fa-house:before{content:"\f015"}
 .fa-house-chimney:before{content:"\e3af"}
 .fa-image:before{content:"\f03e"}
+.fa-images:before{content:"\f302"}
 .fa-info-circle:before{content:"\f05a"}
 .fa-instagram:before{content:"\f16d"}
 .fa-landmark:before{content:"\f66f"}
@@ -65,29 +74,40 @@
 .fa-list-check:before{content:"\f0ae"}
 .fa-location-dot:before{content:"\f3c5"}
 .fa-magnifying-glass:before{content:"\f002"}
+.fa-map-location-dot:before{content:"\f5a0"}
 .fa-map-marker-alt:before{content:"\f3c5"}
 .fa-paper-plane:before{content:"\f1d8"}
 .fa-people-group:before{content:"\e533"}
 .fa-phone-alt:before{content:"\f879"}
 .fa-plus:before{content:"\2b"}
 .fa-puzzle-piece:before{content:"\f12e"}
+.fa-quote-left:before{content:"\f10d"}
 .fa-quote-right:before{content:"\f10e"}
 .fa-rocket:before{content:"\f135"}
 .fa-save:before{content:"\f0c7"}
 .fa-scale-balanced:before{content:"\f24e"}
 .fa-share-alt:before{content:"\f1e0"}
 .fa-shield-halved:before{content:"\f3ed"}
+.fa-shopping-cart:before{content:"\f07a"}
 .fa-sliders:before{content:"\f1de"}
 .fa-star:before{content:"\f005"}
+.fa-stethoscope:before{content:"\f0f1"}
 .fa-th-large:before{content:"\f009"}
 .fa-tiktok:before{content:"\e07b"}
+.fa-times:before{content:"\f00d"}
+.fa-times-circle:before{content:"\f057"}
 .fa-toggle-on:before{content:"\f205"}
+.fa-tooth:before{content:"\f5c9"}
 .fa-tractor:before{content:"\f722"}
+.fa-trash:before{content:"\f1f8"}
 .fa-trash-can:before{content:"\f2ed"}
 .fa-truck:before{content:"\f0d1"}
+.fa-truck-medical:before{content:"\f0f9"}
 .fa-undo:before{content:"\f0e2"}
 .fa-user-doctor:before{content:"\f0f0"}
+.fa-user-plus:before{content:"\f234"}
 .fa-user-tie:before{content:"\f508"}
 .fa-vault:before{content:"\e2c5"}
+.fa-warehouse:before{content:"\f494"}
 .fa-whatsapp:before{content:"\f232"}
 .fa-youtube:before{content:"\f167"}

@@ -676,7 +676,7 @@ document.addEventListener('DOMContentLoaded', () => {
           avisarSolicitud(1, datos.tipo_seguro);
           const wa = contactForm.getAttribute('data-whatsapp') || '573160108134';
           const msg = encodeURIComponent(
-            `Hola, acabo de enviar una solicitud de cotización por la página web.\n` +
+            `Hola, acabo de enviar una solicitud ${/^Asistencias:/.test(datos.tipo_seguro) ? 'de información sobre asistencias' : 'de cotización'} por la página web.\n` +
             `Radicado: ${res.radicado}\n` +
             `Nombre: ${datos.nombre}\n` +
             `Interés: ${datos.tipo_seguro}`

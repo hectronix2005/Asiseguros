@@ -3,16 +3,23 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="Agencia de seguros digital para toda Colombia: pólizas de cumplimiento, responsabilidad civil, autos, hogar y vida. Cotiza en línea con asesoría sin costo.">
-  <meta name="keywords" content="seguro de cumplimiento colombia, póliza de cumplimiento estatal, responsabilidad civil extracontractual, todo riesgo contratista, seguro de manejo, seguro de transporte de carga, seguro de hogar, seguro de carro, seguro de vida, seguro de salud, agencia de seguros, AsiSeguros">
+  <!-- El formulario vive en cotizar.html: los enlaces antiguos (#contacto, ?seguro=) llegan allí -->
+  <script>
+    (function () {
+      var h = location.hash, q = location.search;
+      if (h === '#contacto' || /[?&]seguro=/.test(q)) location.replace('cotizar.html' + q + '#contacto');
+      else if (h === '#portafolio') location.replace('seguros.html' + q);
+    })();
+  </script>
+  <meta name="description" content="Agencia de seguros digital en Colombia: cumplimiento, responsabilidad civil, vehículo, hogar y vida con Seguros del Estado, y planes de asistencia.">
   <meta name="author" content="AsiSeguros">
   <meta name="robots" content="index, follow">
   <!-- No eliminar: verifica la propiedad en Google Search Console. Si se borra,
        se pierde el acceso a los informes de indexación. El mismo valor está
        publicado como registro TXT en el DNS, como segundo método. -->
   <meta name="google-site-verification" content="WVnc9K-hZd6C2tOvQa5heoanh9ehAt6d4WYMhVGf1fM">
-  <meta property="og:title" content="AsiSeguros — Agencia de seguros digital en Colombia">
-  <meta property="og:description" content="Agencia de seguros en Colombia: 71 pólizas para personas, familias, empresas y entidades públicas, con el respaldo de Seguros del Estado.">
+  <meta property="og:title" content="Seguros y asistencias en un solo lugar | AsiSeguros">
+  <meta property="og:description" content="Agencia de seguros digital con el respaldo de Seguros del Estado, y planes de asistencia para tus imprevistos. Atendemos en toda Colombia.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://www.asiseguros.com/">
   <meta property="og:locale" content="es_CO">
@@ -21,7 +28,7 @@
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="canonical" href="https://www.asiseguros.com/">
-  <title>Agencia de seguros digital en Colombia | AsiSeguros</title>
+  <title>Agencia de seguros digital y asistencias | AsiSeguros</title>
 
   <link rel="icon" href="favicon.ico" sizes="any">
   <link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png">
@@ -29,87 +36,56 @@
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
 
   <link rel="preload" href="assets/fonts/montserrat-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="css/iconos.css?v=1">
+  <link rel="stylesheet" href="css/iconos.css?v=2">
   <link rel="stylesheet" href="css/styles.css?v=11">
   <style>
-    /* Franja de respaldo (reemplaza el carrusel de logos) */
-    .backing-strip { background: var(--gray-50) !important; border-bottom: 1px solid var(--gray-200); padding: 28px 0; overflow: visible; }
-    .backing-strip .container { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; }
-    .backing-eyebrow { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 2px; color: var(--gray-500); font-weight: 600; }
-    .backing-name { font-size: 1.35rem; font-weight: 700; color: var(--primary, #0f2f5e); }
-    .backing-note { font-size: 0.8rem; color: var(--gray-500, #6b7280); }
-    /* 40 px y no más: el logo oficial solo existe a 226x60, y mostrarlo cerca de
-       su tamaño real lo dejaría borroso en pantallas de alta densidad. */
-    .backing-logo { height: 40px; width: auto; object-fit: contain; margin-bottom: 4px; }
-    /* Con el logo presente, el nombre deja de ser el elemento principal */
-    .backing-logo + .backing-name { font-size: 0.95rem; font-weight: 600; color: var(--gray-500, #6b7280); }
-
-    /* Casilla de autorización de datos personales (Ley 1581 de 2012) */
-    .form-consent { margin-bottom: 20px; }
-    .consent-label { display: flex; align-items: flex-start; gap: 10px; font-size: 0.8rem; line-height: 1.5; color: var(--gray-500, #6b7280); font-weight: 400; cursor: pointer; }
-    .consent-label input[type="checkbox"] { flex: 0 0 auto; width: 16px; height: 16px; margin-top: 2px; accent-color: var(--accent, #c8a04a); cursor: pointer; }
-    .consent-label a { color: var(--primary, #0f2f5e); text-decoration: underline; }
-    .form-consent.consent-error .consent-label { color: #ef4444; }
-    .form-consent.consent-error input[type="checkbox"] { outline: 2px solid #ef4444; outline-offset: 2px; }
-
-    /* Cómo trabajamos (reemplaza testimonios) */
-    .process-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px; margin-top: 48px; text-align: left; }
-    @media (max-width: 900px) { .process-grid { grid-template-columns: repeat(2, 1fr); } }
-    @media (max-width: 520px) { .process-grid { grid-template-columns: 1fr; } }
-    .process-card { background: #fff; border: 1px solid var(--gray-200, #e5e7eb); border-radius: 12px; padding: 28px 24px; }
-    .process-step { display: inline-flex; align-items: center; justify-content: center; width: 38px; height: 38px; border-radius: 50%; background: var(--primary, #0f2f5e); color: #fff; font-weight: 700; margin-bottom: 16px; }
-    .process-card h3 { font-size: 1.05rem; margin-bottom: 8px; }
-    .process-card p { font-size: 0.9rem; color: var(--gray-500, #6b7280); margin: 0; }
-
-    /* ---- Fotografías de fondo ----
-       Cada bloque apunta a un archivo de assets/img que puede no existir todavía.
-       Si falta, el navegador simplemente usa el color de respaldo y la sección se
-       ve como hoy; al subir la foto con ese nombre aparece sola. Ver docs/FOTOS.md */
-
-    /* Seguro de Autos: una columna sobre foto de fondo */
-    .product-highlight { position: relative; background-color: var(--gray-50); background-size: cover; background-position: center 35%; background-repeat: no-repeat; }
-    .product-highlight .container { grid-template-columns: 1fr; gap: 0; position: relative; z-index: 1; }
-    .product-highlight .product-content { max-width: 940px; margin: 0 auto; text-align: center; }
-    .product-highlight .product-benefits { display: grid; grid-template-columns: 1fr 1fr; gap: 0 44px; margin: 36px 0 32px; }
-    .product-highlight .product-benefit { text-align: left; }
-    /* La capa oscura y el texto en blanco solo se activan cuando hay foto */
-    .product-highlight.has-photo::before { content: ""; position: absolute; inset: 0; background: linear-gradient(100deg, rgba(10,26,48,.93) 0%, rgba(10,26,48,.84) 50%, rgba(10,26,48,.6) 100%); }
-    .product-highlight.has-photo .product-content { text-align: left; max-width: 640px; margin: 0; }
-    .product-highlight.has-photo .product-benefits { grid-template-columns: 1fr; gap: 0; }
-    .product-highlight.has-photo .section-title,
-    .product-highlight.has-photo .product-benefit strong { color: #fff; }
-    .product-highlight.has-photo .product-content > p,
-    .product-highlight.has-photo .product-benefit span { color: rgba(255,255,255,.75); }
-    .product-highlight.has-photo .product-benefit-icon { background: rgba(125,248,154,.15); }
-    @media (max-width: 700px) { .product-highlight.has-photo .product-content { max-width: none; } }
-
-    /* Tarjetas del portafolio: franja de foto sobre el ícono */
-    .service-card { padding-top: 0; }
-    .service-media { height: 0; margin: 0 -28px 0; background-color: var(--gray-100); background-size: cover; background-position: center; transition: height var(--transition); }
-    .service-card.has-photo .service-media { height: 150px; }
-    .service-card.has-photo .service-icon { margin-top: -35px; position: relative; z-index: 1; background: #fff; box-shadow: var(--shadow-md); }
-    .service-card:not(.has-photo) { padding-top: 36px; }
-
-    /* Cómo trabajamos: foto de fondo opcional */
-    .testimonials-section { position: relative; background-size: cover; background-position: center; background-repeat: no-repeat; }
-    .testimonials-section .container { position: relative; z-index: 1; }
-    .testimonials-section.has-photo::before { content: ""; position: absolute; inset: 0; background: rgba(10,26,48,.9); }
-    .testimonials-section.has-photo .section-title { color: #fff; }
-    .testimonials-section.has-photo .section-description { color: rgba(255,255,255,.72); }
-    .testimonials-section.has-photo .process-card { background: rgba(255,255,255,.06); border-color: rgba(255,255,255,.14); }
-    .testimonials-section.has-photo .process-step { background: var(--secondary); color: var(--primary); }
-    .testimonials-section.has-photo .process-card h3 { color: #fff; }
-    .testimonials-section.has-photo .process-card p { color: rgba(255,255,255,.7); }
-    @media (max-width: 700px) { .product-highlight .product-benefits { grid-template-columns: 1fr; } }
-
-
-    /* Formulario: aviso de resultado y trampa anti-robots */
-    .campo-trampa { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
-    .form-aviso { display: none; margin-bottom: 16px; padding: 14px 16px; border-radius: 10px; font-size: 0.88rem; line-height: 1.55; }
-    .form-aviso.ok { display: block; background: #ecfdf5; border: 1px solid #a7f3d0; color: #065f46; }
-    .form-aviso.error { display: block; background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; }
-    .form-aviso strong { display: block; margin-bottom: 4px; }
-
+.mq-hero{padding:56px 0 90px;text-align:center}
+.mq-hero h1{font-size:2.6rem;line-height:1.15;margin-bottom:14px}
+.hero{min-height:0!important;height:auto!important}
+.mq-hero p{max-width:640px;margin:0 auto 10px;color:#e8f0f8!important;font-size:1.1rem}
+.doors{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:-56px;padding-bottom:60px;position:relative;z-index:2}
+.door{background:#fff;border-radius:18px;padding:34px 30px;box-shadow:0 12px 34px rgba(10,26,48,.14);border-top:6px solid var(--accent);display:flex;flex-direction:column;gap:12px}
+.door{border-top-color:var(--primary-light,#1a3a5c)}
+.door i.big{color:var(--primary-light,#1a3a5c)}
+.door .btn{background:var(--primary-light,#1a3a5c)!important;color:#fff!important;border-color:var(--primary-light,#1a3a5c)!important}
+.door{background:#eaf2fa;text-align:center;align-items:center}
+.door ul{list-style:none;margin:4px 0 8px;padding:0}
+.doors .door .btn{align-self:center!important}
+.doors .door i.big{color:var(--primary-light,#1a3a5c)}
+.doors .door.alt i.big{color:#2a9d52}
+.door.alt{background:#eafdf0;border-top-color:#7df89a}
+.door.alt i.big{color:#2a9d52}
+.door.alt .btn{background:#7df89a!important;border-color:#7df89a!important;color:#0a1a30!important}
+.door i.big{font-size:2rem;color:var(--accent)}
+.door h2{font-size:1.5rem;color:var(--primary-dark,#0a1a30)}
+.door ul{margin:4px 0 8px 18px;color:#475569;line-height:1.7}
+.door .btn{align-self:flex-start;margin-top:auto}
+/* Corporativo: fotos con capa azul marino, tarjetas blancas, acentos menta (como el home real) */
+.hero{background:linear-gradient(100deg,rgba(10,26,48,.94) 0%,rgba(15,36,65,.88) 55%,rgba(10,26,48,.78) 100%),url("assets/img/banner2.jpg") center 30%/cover no-repeat!important}
+.doors .door,.doors .door.alt{background:#fff;padding:0 28px 30px;border-top:0;overflow:hidden}
+.door .photo{height:150px;margin:0 -28px 0;background-size:cover;background-position:center;align-self:stretch;width:calc(100% + 56px)}
+.door .photo.p1{background-image:url("assets/img/card-empresariales.jpg")}
+.door .photo.p2{background-image:url("assets/img/asistencias-hero.jpg");background-position:center 25%}
+.doors .door i.big,.doors .door.alt i.big{width:70px;height:70px;line-height:70px;border-radius:50%;background:#fff;box-shadow:var(--shadow-md);margin-top:-35px;position:relative;font-size:1.7rem;color:var(--accent)}
+.doors .door .btn,.doors .door.alt .btn{background:var(--secondary,#7df89a)!important;border-color:var(--secondary,#7df89a)!important;color:var(--primary-dark,#0a1a30)!important}
+.door h2{color:var(--primary-dark,#0a1a30)}
+.mq-sec.photo{position:relative;background:linear-gradient(rgba(10,26,48,.9),rgba(10,26,48,.9)),url("assets/img/proceso.jpg") center/cover no-repeat}
+.mq-sec.photo .section-title{color:#fff}
+.mq-sec.photo .mini{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);box-shadow:none}
+.mq-sec.photo .mini h3{color:#fff}
+.mq-sec.photo .mini p{color:rgba(255,255,255,.75)}
+.mq-sec.photo .mini i{color:var(--secondary,#7df89a)}
+.mq-sec.cta{background:linear-gradient(rgba(10,26,48,.9),rgba(10,26,48,.9)),url("assets/img/nosotros.jpg") center/cover no-repeat}
+.mq-sec.cta .section-title,.mq-sec.cta p{color:#fff}
+.mq-sec{padding:56px 0;text-align:center}
+.mq-sec.alt{background:#f8fafc}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;margin-top:26px}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:22px;margin-top:26px}
+.mini{background:#fff;border-radius:14px;padding:22px;box-shadow:0 4px 14px rgba(0,0,0,.07)}
+.mini i{color:var(--accent);font-size:1.5rem;margin-bottom:8px}
+.mini h3{font-size:1.05rem;margin-bottom:6px}
+.mini p{color:#64748b;font-size:.92rem}
+@media(max-width:800px){.doors,.grid3,.grid4{grid-template-columns:1fr}.mq-hero h1{font-size:1.8rem}}
     /* Aviso de privacidad previo a WhatsApp (Ley 1581 de 2012) */
     .wa-modal { position: fixed; inset: 0; z-index: 9999; display: none; align-items: center; justify-content: center; padding: 20px; background: rgba(10,26,48,.6); }
     .wa-modal.abierto { display: flex; }
@@ -121,24 +97,6 @@
     .wa-modal-acciones .btn { flex: 1; justify-content: center; min-width: 140px; }
 
 
-    /* Paso 2: datos técnicos del riesgo */
-    .paso2 h3 { font-size: 1.1rem; color: var(--primary); margin-bottom: 10px; }
-    .paso2-intro { font-size: 0.88rem; color: var(--gray-500); line-height: 1.6; margin-bottom: 22px; }
-    .paso2-form .form-group { margin-bottom: 16px; }
-    .paso2-form label { display: block; font-size: 0.85rem; font-weight: 600; color: var(--primary); margin-bottom: 4px; }
-    .campo-ayuda { display: block; font-size: 0.78rem; color: var(--gray-400); margin-bottom: 6px; }
-    .paso2-form input, .paso2-form select, .paso2-form textarea {
-      width: 100%; padding: 11px 13px; border: 1px solid var(--gray-200);
-      border-radius: 8px; font-family: inherit; font-size: 0.92rem; }
-    .paso2-acciones { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 22px; }
-    .paso2-acciones .btn { flex: 1; justify-content: center; min-width: 170px; }
-
-    /* Aviso legal del intermediario */
-    .footer-legal-note { font-size: 0.72rem; line-height: 1.6; color: rgba(255,255,255,0.65); margin-top: 16px; padding-top: 16px; border-top: 1px solid rgba(255,255,255,0.08); }
-
-    /* Stats grid layout for 4 counters */
-    .stats-section .stats-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 32px; }
-    @media (max-width:768px) { .stats-section .stats-grid { grid-template-columns: repeat(2,1fr); } }
   </style>
 
   <script type="application/ld+json">
@@ -149,7 +107,7 @@
     "legalName": "ASISEGUROS LTDA",
     "taxID": "901483323-4",
     "url": "https://www.asiseguros.com",
-    "description": "Agencia de seguros en Colombia con 13 ramas y 71 pólizas de Seguros del Estado S.A. y Seguros de Vida del Estado S.A.: cumplimiento, responsabilidad civil, manejo, transportes, hogar y patrimonio, autos, vida, accidentes personales y salud.",
+    "description": "Agencia de seguros en Colombia con 13 ramas y 71 pólizas de Seguros del Estado S.A. y Seguros de Vida del Estado S.A.: cumplimiento, responsabilidad civil, manejo, transportes, hogar y patrimonio, autos, vida, accidentes personales y salud. También ofrece planes de asistencia legal, vial, odontológica y médica.",
     "telephone": "+573160108134",
     "email": "ventas@asiseguros.com",
     "address": {
@@ -189,766 +147,78 @@
 </head>
 <body>
 
-  <!-- ========== TOP BAR ========== -->
-  <div class="top-bar">
-    <div class="container">
-      <div class="top-bar-left">
-        <a href="tel:+573160108134">
-          <i class="fas fa-phone-alt"></i> +57 316 0108134
-        </a>
-        <a href="mailto:ventas@asiseguros.com">
-          <i class="fas fa-envelope"></i> ventas@asiseguros.com
-        </a>
-        <span><i class="fas fa-clock"></i> Lun - Vie: 8:00 AM - 6:00 PM</span>
-      </div>
-      <div class="top-bar-right">
-        <a href="https://www.facebook.com/profile.php?id=61556481256358" target="_blank" rel="noopener" aria-label="Facebook"><i class="fab fa-facebook-f"></i></a>
-        <a href="https://www.instagram.com/asisegurosasiste/" target="_blank" rel="noopener" aria-label="Instagram"><i class="fab fa-instagram"></i></a>
-        <a href="https://www.linkedin.com/company/asi-seguros/" target="_blank" rel="noopener" aria-label="LinkedIn"><i class="fab fa-linkedin-in"></i></a>
-        <a href="https://www.tiktok.com/@asiseguros" target="_blank" rel="noopener" aria-label="TikTok"><i class="fab fa-tiktok"></i></a>
-      </div>
-    </div>
-  </div>
+<div class="top-bar"><div class="container"><div class="top-bar-left">
+<a href="tel:+573160108134"><i class="fas fa-phone-alt"></i> +57 316 0108134</a>
+<a href="mailto:ventas@asiseguros.com"><i class="fas fa-envelope"></i> ventas@asiseguros.com</a>
+<span><i class="fas fa-clock"></i> Lun - Vie: 8:00 AM - 6:00 PM</span></div></div></div>
+<header class="header"><div class="container">
+  <a href="./" class="logo"><img src="assets/img/logo-web.png" alt="AsiSeguros" width="90" height="55"></a>
+  <nav><ul class="nav-menu">
+    <li class="active"><a href="./">Inicio</a></li>
+    <li><a href="seguros.html">Seguros</a></li>
+    <li><a href="asistencias/">Asistencias</a></li>
+    <li><a href="./#nosotros">Nosotros</a></li>
+    <li><a href="cotizar.html#contacto">Contacto</a></li>
+    <li class="nav-cta"><a href="cotizar.html" class="btn btn-primary btn-sm"><i class="fas fa-file-signature"></i> Cotiza ahora</a></li>
+  </ul></nav>
+  <div class="menu-toggle" id="menuToggle" role="button" aria-label="Abrir menú"><span></span><span></span><span></span></div>
+</div></header>
 
-  <!-- ========== HEADER ========== -->
-  <header class="header" id="header">
-    <div class="container">
-      <a href="/" class="logo">
-        <img src="assets/img/logo-web.png" alt="AsiSeguros" width="90" height="55">
-      </a>
+<main>
 
-      <nav>
-        <ul class="nav-menu" id="navMenu">
-          <li><a href="#inicio">Inicio</a></li>
-          <li class="active"><a href="#nosotros">Nosotros</a></li>
-          <li>
-            <a href="#portafolio">Portafolio <i class="fas fa-chevron-down" style="font-size:0.65rem"></i></a>
-            <ul class="dropdown-menu">
-              <li><a href="seguros.html?familia=empresas"><i class="fas fa-building"></i> Empresas y contratación</a></li>
-              <li><a href="seguros.html?familia=patrimonio"><i class="fas fa-house-chimney"></i> Patrimonio</a></li>
-              <li><a href="seguros.html?familia=movilidad"><i class="fas fa-car"></i> Movilidad</a></li>
-              <li><a href="seguros.html?familia=personas"><i class="fas fa-heart-pulse"></i> Personas</a></li>
-              <li><a href="seguros.html"><i class="fas fa-list"></i> Las 71 pólizas</a></li>
-            </ul>
-          </li>
-          <li><a href="seguros.html">Preguntas frecuentes</a></li>
-          <li><a href="#contacto">Contacto</a></li>
-          <li class="nav-cta">
-            <a href="#contacto" class="btn btn-primary btn-sm">
-              <i class="fas fa-file-signature"></i> Cotiza ahora
-            </a>
-          </li>
-        </ul>
-      </nav>
+<section class="hero"><div class="container mq-hero" style="display:block">
+  <div class="hero-badge" style="display:inline-flex"><i class="fas fa-globe"></i> Agencia digital · Atendemos en toda Colombia</div>
+  <h1>Seguros y asistencias <span class="highlight">en un solo lugar</span></h1>
+  <p>Agencia de seguros digital con el respaldo de Seguros del Estado, y planes de asistencia para tus imprevistos. Atendemos en toda Colombia.</p>
+</div></section>
 
-      <div class="menu-toggle" id="menuToggle" role="button" aria-label="Abrir menú">
-        <span></span><span></span><span></span>
-      </div>
-    </div>
-  </header>
+<div class="container"><div class="doors">
+  <div class="door" id="seguros"><div class="photo p1"></div><i class="fas fa-shield-halved big"></i>
+    <h2>Para tu empresa, tus contratos y tu patrimonio</h2>
+    <p style="color:#475569">Te asesoramos sin costo en pólizas de cumplimiento, responsabilidad civil, manejo, vehículo, hogar y vida.</p>
+    <ul><li>13 ramas y 71 pólizas</li><li>Aliados de las entidades públicas</li><li>Asesoría sin costo</li></ul>
+    <a href="seguros.html" class="btn btn-primary"><i class="fas fa-file-signature"></i> Cotizar un seguro</a></div>
+  <div class="door alt" id="asistencias"><div class="photo p2"></div><i class="fas fa-truck-medical big"></i>
+    <h2>Para tu día a día</h2>
+    <p style="color:#475569">Planes de asistencia legal, vial, odontológica y médica, con respuesta inmediata.</p>
+    <ul><li>Planes de 1 mes, 3 meses o 1 año</li><li>Escríbenos, elige tu plan y solicita</li><li>Para ti y los tuyos</li></ul>
+    <a href="asistencias/#planes" class="btn btn-primary"><i class="fas fa-circle-check"></i> Ver planes de asistencia</a></div>
+</div></div>
 
-  <!-- ========== HERO ========== -->
-  <section class="hero" id="inicio">
-    <div class="container">
-      <div class="hero-content">
-        <div class="hero-badge">
-          <i class="fas fa-globe"></i> Agencia digital · Atendemos en toda Colombia
-        </div>
-        <h1>
-          Agencia de seguros digital: <span class="highlight">protegemos lo que más importa</span>
-        </h1>
-        <p class="hero-text">
-          Te asesoramos sin costo en pólizas de cumplimiento, responsabilidad civil, autos,
-          hogar y vida, con el respaldo de Seguros del Estado.
-        </p>
-        <div class="hero-buttons">
-          <a href="#contacto" class="btn btn-primary">
-            <i class="fas fa-file-signature"></i> Cotiza tu seguro ahora
-          </a>
-          <a href="#portafolio" class="btn btn-secondary">
-            <i class="fas fa-th-large"></i> Ver portafolio
-          </a>
-        </div>
-        <div class="hero-stats">
-          <div class="hero-stat">
-            <div class="hero-stat-number">71</div>
-            <div class="hero-stat-label">Pólizas</div>
-          </div>
-          <div class="hero-stat">
-            <div class="hero-stat-number">32</div>
-            <div class="hero-stat-label">Departamentos</div>
-          </div>
-          <div class="hero-stat">
-            <div class="hero-stat-number">5+</div>
-            <div class="hero-stat-label">Años</div>
-          </div>
-        </div>
-      </div>
+<section class="mq-sec alt" id="nosotros"><div class="container">
+  <h2 class="section-title">¿Por qué elegir ASI?</h2>
+  <div class="grid3">
+    <div class="mini"><i class="fas fa-handshake"></i><h3>Asesoría experta</h3><p>Te acompañamos en cada paso, sin costo de asesoría.</p></div>
+    <div class="mini"><i class="fas fa-bolt"></i><h3>Respuesta inmediata</h3><p>Atención ágil cuando la necesitas.</p></div>
+    <div class="mini"><i class="fas fa-map-location-dot"></i><h3>Toda Colombia</h3><p>Agencia digital: te atendemos donde estés.</p></div>
+  </div></div></section>
 
-      <div class="hero-image">
-        <div class="hero-image-wrapper">
-          <img src="assets/img/banner2.webp"
-               alt="Familia protegida con seguros AsiSeguros"
-               width="600" height="400"
-               loading="eager" fetchpriority="high">
-          <div class="hero-float-card card-1">
-            <i class="fas fa-shield-halved"></i>
-            <div class="card-info">
-              <strong>Protección Total</strong>
-              <span>Vida, salud y patrimonio</span>
-            </div>
-          </div>
-          <div class="hero-float-card card-2">
-            <i class="fas fa-handshake"></i>
-            <div class="card-info">
-              <strong>Asesoría Experta</strong>
-              <span>Acompañamiento en cada paso</span>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
+<section class="mq-sec photo"><div class="container">
+  <h2 class="section-title">De la necesidad a la protección en cuatro pasos</h2>
+  <div class="grid4">
+    <div class="mini"><i class="fas fa-magnifying-glass"></i><h3>Diagnóstico</h3><p>Entendemos qué necesitas proteger.</p></div>
+    <div class="mini"><i class="fas fa-file-lines"></i><h3>Cotización o plan</h3><p>Seguro a medida o plan de asistencia.</p></div>
+    <div class="mini"><i class="fas fa-file-circle-check"></i><h3>Expedición</h3><p>Activamos tu protección.</p></div>
+    <div class="mini"><i class="fas fa-headset"></i><h3>Acompañamiento</h3><p>Contigo cuando lo necesites.</p></div>
+  </div></div></section>
 
-  <!-- ========== FRANJA DE RESPALDO ========== -->
-  <section class="marquee-section backing-strip">
-    <div class="container">
-      <span class="backing-eyebrow">Con el respaldo de</span>
-      <!-- El logo se muestra solo si el archivo existe; si falta, queda el nombre
-           en texto. Uso autorizado por Seguros del Estado. Ver docs/FOTOS.md -->
-      <img src="assets/img/seguros-del-estado.png" alt="Seguros del Estado S.A." width="151" height="40"
-           class="backing-logo" onerror="this.remove()">
-      <strong class="backing-name">Seguros del Estado S.A.</strong>
-      <span class="backing-note">Compañía vigilada por la Superintendencia Financiera de Colombia</span>
-    </div>
-  </section>
+<section class="mq-sec cta"><div class="container">
+  <h2 class="section-title">¿Listo para proteger lo que más importa?</h2>
+  <p style="margin:10px 0 20px">Escríbenos y te decimos por dónde empezar.</p>
+  <a href="https://wa.me/573160108134?text=Hola%2C%20quiero%20informaci%C3%B3n" class="btn btn-primary"><i class="fab fa-whatsapp"></i> Hablar con un asesor</a>
+</div></section>
+</main>
 
-  <!-- ========== NOSOTROS ========== -->
-  <section class="about-section" id="nosotros">
-    <div class="container">
-      <div class="about-image reveal">
-        <img src="assets/img/nosotros.webp"
-             onerror="this.onerror=null; this.src='assets/img/site-11.png';"
-             alt="Equipo AsiSeguros asesoría en seguros"
-             width="600" height="450"
-             loading="lazy">
-        <div class="about-experience-badge">
-          <div class="number">5+</div>
-          <div class="text">Años de experiencia</div>
-        </div>
-      </div>
-
-      <div class="about-content reveal">
-        <span class="section-subtitle">Sobre nosotros</span>
-        <h2 class="section-title">Tu tranquilidad es nuestro compromiso</h2>
-        <p>
-          En <strong>AsiSeguros</strong> somos una agencia de seguros digital que atiende en toda
-          Colombia, con oficina en Bogotá, comprometida con la protección integral de personas,
-          familias y empresas. Nos especializamos en la
-          intermediación de seguros con un enfoque estratégico, humano y profesional.
-        </p>
-        <p>
-          Trabajamos con el respaldo de Seguros del Estado S.A., una de las compañías con mayor
-          trayectoria en pólizas de cumplimiento y contratación estatal del país.
-        </p>
-
-        <div class="about-features">
-          <div class="about-feature"><i class="fas fa-circle-check"></i> Asesoría personalizada</div>
-          <div class="about-feature"><i class="fas fa-circle-check"></i> Especialistas en cumplimiento</div>
-          <div class="about-feature"><i class="fas fa-circle-check"></i> Cobertura nacional</div>
-          <div class="about-feature"><i class="fas fa-circle-check"></i> Acompañamiento permanente</div>
-          <div class="about-feature"><i class="fas fa-circle-check"></i> Gestión de siniestros</div>
-          <div class="about-feature"><i class="fas fa-circle-check"></i> Asesoría sin costo</div>
-        </div>
-
-        <a href="#contacto" class="btn btn-outline">
-          <i class="fas fa-arrow-right"></i> Conócenos más
-        </a>
-      </div>
-    </div>
-  </section>
-
-  <!-- ========== PORTAFOLIO ========== -->
-  <section class="services-section" id="portafolio">
-    <div class="container text-center">
-      <span class="section-subtitle reveal">Nuestro portafolio</span>
-      <h2 class="section-title reveal">13 ramas y 71 pólizas para cada necesidad</h2>
-      <p class="section-description reveal">
-        Para personas, familias, empresas y entidades públicas, con el respaldo de Seguros del Estado.
-        Te ayudamos a elegir la cobertura que de verdad se ajusta a lo que quieres proteger.
-      </p>
-
-      <div class="services-grid">
-        <div class="service-card reveal">
-          <div class="service-media" data-photo="assets/img/card-empresariales.webp"></div>
-          <div class="service-icon"><i class="fas fa-building-shield"></i></div>
-          <h3>Empresas y contratación</h3>
-          <p>Las garantías que exige la contratación estatal y privada, y la protección frente a daños a terceros, fraude interno y pérdida de mercancía.</p>
-          <ul class="service-ramas">
-            <li><a href="seguros.html?rama=cumplimiento">Seguros de Cumplimiento</a></li>
-            <li><a href="seguros.html?rama=responsabilidad-civil">Responsabilidad Civil</a></li>
-            <li><a href="seguros.html?rama=manejo-riesgos-financieros">Manejo y Riesgos Financieros</a></li>
-            <li><a href="seguros.html?rama=transportes">Transportes</a></li>
-          </ul>
-          <a href="seguros.html?familia=empresas" class="btn btn-accent btn-sm">Ver pólizas <i class="fas fa-arrow-right"></i></a>
-        </div>
-
-        <div class="service-card reveal">
-          <div class="service-media" data-photo="assets/img/card-generales.webp"></div>
-          <div class="service-icon"><i class="fas fa-house-chimney"></i></div>
-          <h3>Patrimonio</h3>
-          <p>Tu casa, tu negocio y tu obra frente a incendio, eventos de la naturaleza, hurto y daños de maquinaria y equipos.</p>
-          <ul class="service-ramas">
-            <li><a href="seguros.html?rama=seguros-generales">Seguros Generales: hogar, pyme, incendio</a></li>
-            <li><a href="seguros.html?rama=ingenieria">Ingeniería y Todo Riesgo</a></li>
-          </ul>
-          <a href="seguros.html?familia=patrimonio" class="btn btn-accent btn-sm">Ver pólizas <i class="fas fa-arrow-right"></i></a>
-        </div>
-
-        <div class="service-card reveal">
-          <div class="service-media" data-photo="assets/img/card-automoviles.webp"></div>
-          <div class="service-icon"><i class="fas fa-car-side"></i></div>
-          <h3>Movilidad</h3>
-          <p>Del carro de la familia a la flota de carga: carros, motos, taxis, camiones y transporte de pasajeros.</p>
-          <ul class="service-ramas">
-            <li><a href="seguros.html?rama=autos-livianos">Autos Livianos</a></li>
-            <li><a href="seguros.html?rama=autos-pesados">Autos Pesados</a></li>
-            <li><a href="seguros.html?rama=seguros-obligatorios">Seguros Obligatorios</a></li>
-          </ul>
-          <a href="seguros.html?familia=movilidad" class="btn btn-accent btn-sm">Ver pólizas <i class="fas fa-arrow-right"></i></a>
-        </div>
-
-        <div class="service-card reveal">
-          <div class="service-media" data-photo="assets/img/card-personas.webp"></div>
-          <div class="service-icon"><i class="fas fa-heart-pulse"></i></div>
-          <h3>Personas</h3>
-          <p>Vida, accidentes y salud para ti, tu familia o tu equipo de trabajo, con Seguros de Vida del Estado.</p>
-          <ul class="service-ramas">
-            <li><a href="seguros.html?rama=vida-individual">Vida Individual</a></li>
-            <li><a href="seguros.html?rama=vida-grupo">Vida Grupo y Colectivos</a></li>
-            <li><a href="seguros.html?rama=accidentes-personales">Accidentes Personales</a></li>
-            <li><a href="seguros.html?rama=salud">Salud</a></li>
-          </ul>
-          <a href="seguros.html?familia=personas" class="btn btn-accent btn-sm">Ver pólizas <i class="fas fa-arrow-right"></i></a>
-        </div>
-      </div>
-
-      <div class="portafolio-acciones reveal">
-        <a href="seguros.html" class="btn btn-primary">
-          <i class="fas fa-magnifying-glass"></i> Ver las 71 pólizas y sus preguntas frecuentes
-        </a>
-        <a href="assets/docs/portafolio-asiseguros-2026.pdf" class="btn btn-outline" download>
-          <i class="fas fa-file-pdf"></i> Descargar portafolio (PDF)
-        </a>
-      </div>
-      <p class="portafolio-guias reveal">
-        Guías prácticas:
-        <a href="poliza-de-cumplimiento.html">póliza de cumplimiento</a> ·
-        <a href="responsabilidad-civil-extracontractual.html">responsabilidad civil</a> ·
-        <a href="todo-riesgo-contratista.html">todo riesgo contratista</a> ·
-        <a href="poliza-de-manejo.html">póliza de manejo</a> ·
-        <a href="seguro-transporte-de-carga.html">transporte de carga</a>
-      </p>
-    </div>
-  </section>
-
-  <!-- ========== POR QUÉ ELEGIRNOS ========== -->
-  <section class="why-section" id="diferenciales">
-    <div class="container text-center">
-      <span class="section-subtitle reveal">Nuestros diferenciales</span>
-      <h2 class="section-title reveal">¿Por qué elegir AsiSeguros?</h2>
-      <p class="section-description reveal">
-        No solo vendemos seguros, construimos relaciones de confianza con cada cliente.
-      </p>
-
-      <div class="why-grid">
-        <div class="why-card reveal">
-          <div class="why-icon"><i class="fas fa-user-tie"></i></div>
-          <h3>Asesoría Sin Costo</h3>
-          <p>Analizamos tu riesgo y estructuramos la cobertura. No te cobramos por asesorarte, cotizar ni acompañarte.</p>
-        </div>
-        <div class="why-card reveal">
-          <div class="why-icon"><i class="fas fa-scale-balanced"></i></div>
-          <h3>Asesoría Jurídica Sin Costo</h3>
-          <p>Te acompañamos en procesos de reclamación y siniestros con soporte legal incluido en nuestro servicio.
-            <a href="asesoria-juridica.html">Cómo funciona</a>.</p>
-        </div>
-        <div class="why-card reveal">
-          <div class="why-icon"><i class="fas fa-handshake-angle"></i></div>
-          <h3>Acompañamiento Permanente</h3>
-          <p>No desaparecemos después de la venta. Estamos contigo en cada renovación, ajuste y momento que necesites.</p>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- ========== STATS ========== -->
-  <section class="stats-section">
-    <div class="container">
-      <div class="stats-grid">
-        <div class="stat-item reveal">
-          <div class="stat-number" data-target="71" data-suffix="">71</div>
-          <div class="stat-label">Pólizas en portafolio</div>
-        </div>
-        <div class="stat-item reveal">
-          <div class="stat-number" data-target="13" data-suffix="">13</div>
-          <div class="stat-label">Ramas que intermediamos</div>
-        </div>
-        <div class="stat-item reveal">
-          <div class="stat-number" data-target="32" data-suffix="">32</div>
-          <div class="stat-label">Departamentos con cobertura</div>
-        </div>
-        <div class="stat-item reveal">
-          <div class="stat-number" data-target="5" data-suffix="+">5+</div>
-          <div class="stat-label">Años de experiencia</div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- ========== PRODUCTO DESTACADO: AUTOS ========== -->
-  <section class="product-highlight" id="seguro-autos" data-photo="assets/img/autos.webp">
-    <div class="container">
-      <div class="product-content reveal">
-        <span class="section-subtitle">Movilidad</span>
-        <h2 class="section-title">Seguros para tu vehículo</h2>
-        <p>
-          Del carro de la familia al taxi que la sostiene y al camión que mueve la carga.
-          Estructuramos la cobertura según el uso real del vehículo, con Seguros del Estado.
-        </p>
-
-        <div class="product-benefits">
-          <div class="product-benefit">
-            <div class="product-benefit-icon"><i class="fas fa-check"></i></div>
-            <div class="product-benefit-text">
-              <strong>Seguro para Carros</strong>
-              <span>Tres planes —Clásico, Integral y Élite— con daños, hurto, responsabilidad civil y asistencias a tu medida.</span>
-            </div>
-          </div>
-          <div class="product-benefit">
-            <div class="product-benefit-icon"><i class="fas fa-check"></i></div>
-            <div class="product-benefit-text">
-              <strong>MotoEstado y TaxiEstado</strong>
-              <span>Daños, hurto y responsabilidad civil para motos y taxis; TaxiEstado incluye gastos por paralización.</span>
-            </div>
-          </div>
-          <div class="product-benefit">
-            <div class="product-benefit-icon"><i class="fas fa-check"></i></div>
-            <div class="product-benefit-text">
-              <strong>Vehículos de carga Genio</strong>
-              <span>Pérdida total, daños, hurto, responsabilidad civil y auxilio por paralización para camiones, tractocamiones y volquetas.</span>
-            </div>
-          </div>
-          <div class="product-benefit">
-            <div class="product-benefit-icon"><i class="fas fa-check"></i></div>
-            <div class="product-benefit-text">
-              <strong>Acompañamiento en el siniestro</strong>
-              <span>Te acompañamos en todo el proceso de reclamación sin costo adicional.</span>
-            </div>
-          </div>
-        </div>
-
-        <div class="product-acciones">
-          <a href="index.html?seguro=Seguro%20para%20Carros%3A%20planes%20Cl%C3%A1sico%2C%20Integral%20y%20%C3%89lite#contacto" class="btn btn-primary">
-            <i class="fas fa-car"></i> Cotiza tu seguro de auto
-          </a>
-          <a href="seguros.html?familia=movilidad" class="btn btn-secondary">
-            Ver todas las pólizas de movilidad
-          </a>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- ========== SECTOR PÚBLICO ========== -->
-  <section class="why-section estatal-section" id="sector-publico">
-    <div class="container text-center">
-      <span class="section-subtitle reveal">Sector público</span>
-      <h2 class="section-title reveal">Aliados de las entidades públicas</h2>
-      <p class="section-description reveal">
-        Seguros del Estado tiene 70 años de trayectoria y respalda a más de 1.000 clientes del sector
-        estatal. Con AsiSeguros, tu entidad accede a ese portafolio con acompañamiento en todo el
-        proceso de contratación.
-      </p>
-
-      <div class="why-grid estatal-grid">
-        <a class="why-card reveal" href="seguros.html?rama=cumplimiento">
-          <div class="why-icon"><i class="fas fa-file-contract"></i></div>
-          <h3>Cumplimiento</h3>
-          <p>Garantías de Ley 80, régimen privado de contratación, ANI y Ecopetrol.</p>
-        </a>
-        <a class="why-card reveal" href="seguros.html#manejo-entidades-estatales">
-          <div class="why-icon"><i class="fas fa-vault"></i></div>
-          <h3>Manejo</h3>
-          <p>Fondos y bienes públicos protegidos frente a pérdidas causadas por servidores públicos.</p>
-        </a>
-        <a class="why-card reveal" href="seguros.html#rc-servidores-publicos">
-          <div class="why-icon"><i class="fas fa-landmark"></i></div>
-          <h3>RC Servidores Públicos</h3>
-          <p>Defensa y protección patrimonial de los servidores ante los órganos de control.</p>
-        </a>
-        <a class="why-card reveal" href="seguros.html#vida-grupo-servidores-publicos">
-          <div class="why-icon"><i class="fas fa-people-group"></i></div>
-          <h3>Vida Servidores Públicos</h3>
-          <p>El seguro de vida que exige la ley para concejales, ediles, diputados y alcaldes.</p>
-        </a>
-      </div>
-    </div>
-  </section>
-
-  <!-- ========== CÓMO TRABAJAMOS ========== -->
-  <section class="testimonials-section" id="como-trabajamos" data-photo="assets/img/proceso.webp">
-    <div class="container text-center">
-      <span class="section-subtitle reveal">Cómo trabajamos</span>
-      <h2 class="section-title reveal">De la necesidad a la póliza en cuatro pasos</h2>
-      <p class="section-description reveal">Un proceso claro, sin letra menuda y con un asesor asignado de principio a fin.</p>
-
-      <div class="process-grid">
-        <div class="process-card reveal">
-          <span class="process-step">1</span>
-          <h3>Diagnóstico</h3>
-          <p>Revisamos tu operación, el contrato o el bien que necesitas asegurar y definimos el riesgo real a cubrir.</p>
-        </div>
-        <div class="process-card reveal">
-          <span class="process-step">2</span>
-          <h3>Cotización</h3>
-          <p>Estructuramos la cobertura con Seguros del Estado y te explicamos amparos, exclusiones y deducibles.</p>
-        </div>
-        <div class="process-card reveal">
-          <span class="process-step">3</span>
-          <h3>Expedición</h3>
-          <p>Gestionamos la documentación y el trámite ante la aseguradora hasta que la póliza queda expedida.</p>
-        </div>
-        <div class="process-card reveal">
-          <span class="process-step">4</span>
-          <h3>Acompañamiento</h3>
-          <p>Te acompañamos en renovaciones, modificaciones y en todo el proceso de reclamación de un siniestro.</p>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- ========== CTA ========== -->
-  <section class="cta-section">
-    <div class="container">
-      <div class="cta-content reveal">
-        <h2>¿Listo para proteger lo que más importa?</h2>
-        <p>Cotiza tu seguro en minutos. Nuestro equipo de asesores está listo para ayudarte a encontrar la cobertura ideal.</p>
-        <div class="cta-buttons">
-          <a href="#contacto" class="btn btn-primary">
-            <i class="fas fa-file-signature"></i> Cotiza tu seguro ahora
-          </a>
-          <a href="https://wa.me/573160108134?text=Hola%2C%20quiero%20cotizar%20un%20seguro" target="_blank" rel="noopener" class="btn btn-secondary">
-            <i class="fab fa-whatsapp"></i> Escríbenos por WhatsApp
-          </a>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- ========== CONTACTO ========== -->
-  <section class="contact-section" id="contacto">
-    <div class="container">
-      <div class="contact-info reveal">
-        <span class="section-subtitle">Contáctanos</span>
-        <h2 class="section-title">Estamos aquí para asesorarte</h2>
-        <p>Cuéntanos qué necesitas y un asesor experto se pondrá en contacto contigo en menos de 24 horas.</p>
-
-        <div class="contact-details">
-          <div class="contact-detail">
-            <div class="contact-detail-icon"><i class="fab fa-whatsapp"></i></div>
-            <div class="contact-detail-text">
-              <strong>WhatsApp</strong>
-              <a href="https://wa.me/573160108134">+57 316 0108134</a>
-            </div>
-          </div>
-          <div class="contact-detail">
-            <div class="contact-detail-icon"><i class="fas fa-envelope"></i></div>
-            <div class="contact-detail-text">
-              <strong>Correo electrónico</strong>
-              <a href="mailto:ventas@asiseguros.com">ventas@asiseguros.com</a>
-            </div>
-          </div>
-          <div class="contact-detail">
-            <div class="contact-detail-icon"><i class="fas fa-clock"></i></div>
-            <div class="contact-detail-text">
-              <strong>Horario de atención</strong>
-              <span>Lunes a Viernes: 8:00 AM - 6:00 PM</span>
-            </div>
-          </div>
-          <div class="contact-detail">
-            <div class="contact-detail-icon"><i class="fas fa-location-dot"></i></div>
-            <div class="contact-detail-text">
-              <strong>Cobertura</strong>
-              <span>Cobertura a nivel nacional - Colombia</span>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div class="contact-form-wrapper reveal">
-        <h3><i class="fas fa-file-signature" style="color: var(--accent); margin-right: 8px;"></i>Cotiza tu seguro ahora</h3>
-        <form id="contactForm" method="post" action="api/cotizacion.php"
-              data-whatsapp="573160108134" data-consent-version="2026-08-19">
-          <div class="form-row">
-            <div class="form-group">
-              <label for="nombre">Nombre completo *</label>
-              <input type="text" id="nombre" name="nombre" placeholder="Tu nombre" required>
-            </div>
-            <div class="form-group">
-              <label for="telefono">Teléfono / Celular *</label>
-              <input type="tel" id="telefono" name="telefono" placeholder="300 123 4567" required>
-            </div>
-          </div>
-
-          <div class="form-row">
-            <div class="form-group">
-              <label for="email">Correo electrónico *</label>
-              <input type="email" id="email" name="email" placeholder="tu@email.com" required>
-            </div>
-            <div class="form-group">
-              <label for="rama_seguro">Tipo de seguro *</label>
-              <select id="rama_seguro" aria-describedby="ramaAyuda">
-                <option value="" selected>Selecciona una rama</option>
-                <!-- RAMAS:INICIO (generado por scripts/catalogo/generar.py) -->
-                <option value="cumplimiento">Seguros de Cumplimiento</option>
-                <option value="responsabilidad-civil">Responsabilidad Civil</option>
-                <option value="manejo-riesgos-financieros">Manejo y Riesgos Financieros</option>
-                <option value="transportes">Transportes</option>
-                <option value="seguros-generales">Seguros Generales</option>
-                <option value="ingenieria">Ingeniería y Todo Riesgo</option>
-                <option value="autos-livianos">Autos Livianos</option>
-                <option value="autos-pesados">Autos Pesados</option>
-                <option value="seguros-obligatorios">Seguros Obligatorios</option>
-                <option value="vida-individual">Vida Individual</option>
-                <option value="vida-grupo">Vida Grupo y Colectivos</option>
-                <option value="accidentes-personales">Accidentes Personales</option>
-                <option value="salud">Salud</option>
-                <option value="otro">No estoy seguro</option>
-                <!-- RAMAS:FIN -->
-              </select>
-            </div>
-          </div>
-
-          <div class="form-group">
-            <label for="tipo_seguro">Póliza *</label>
-            <div class="busca-poliza" id="buscaPolizaCaja" hidden>
-              <i class="fas fa-magnifying-glass" aria-hidden="true"></i>
-              <input type="text" id="buscaPoliza" autocomplete="off"
-                     placeholder="Búsqueda rápida: moto, hogar, licitación, vida…"
-                     role="combobox" aria-expanded="false" aria-controls="buscaPolizaLista"
-                     aria-autocomplete="list" aria-label="Buscar póliza por nombre">
-              <ul class="busca-poliza-lista" id="buscaPolizaLista" role="listbox" hidden></ul>
-            </div>
-            <select id="tipo_seguro" name="tipo_seguro" required>
-              <option value="" disabled selected>Selecciona la póliza</option>
-              <!-- POLIZAS:INICIO (generado por scripts/catalogo/generar.py) -->
-                <optgroup label="Seguros de Cumplimiento" data-rama="cumplimiento">
-                  <option value="Seguro de Cumplimiento para Entidades Estatales" data-cuestionario="cumplimiento" data-buscar="seguro de cumplimiento para entidades estatales seguros de cumplimiento contratistas (personas naturales, empresas, consorcios y uniones temporales) que se presentan a procesos o firman contratos con entidades publicas regidas por la ley 80 de 1993.">Seguro de Cumplimiento para Entidades Estatales</option>
-                  <option value="Seguro de Cumplimiento Particular" data-cuestionario="cumplimiento" data-buscar="seguro de cumplimiento particular seguros de cumplimiento empresas privadas que contratan obras, suministros o servicios y quieren exigir garantia a sus proveedores, y contratistas a quienes un cliente privado les pide una poliza.">Seguro de Cumplimiento Particular</option>
-                  <option value="Seguro de RCE Derivada de Cumplimiento" data-cuestionario="cumplimiento" data-buscar="seguro de rce derivada de cumplimiento seguros de cumplimiento contratistas de obra, servicios o suministros a quienes la entidad o el contratante les exige amparar los danos a terceros durante la ejecucion.">Seguro de RCE Derivada de Cumplimiento</option>
-                  <option value="Seguro de Disposiciones Legales" data-cuestionario="cumplimiento" data-buscar="seguro de disposiciones legales seguros de cumplimiento personas y empresas a las que una autoridad les exige garantizar una obligacion legal o administrativa, por ejemplo para obtener un permiso, una licencia o una autorizacion.">Seguro de Disposiciones Legales</option>
-                  <option value="Seguro de Cumplimiento Judicial (cauciones judiciales)" data-cuestionario="cumplimiento" data-buscar="seguro de cumplimiento judicial (cauciones judiciales) seguros de cumplimiento demandantes y demandados a quienes un juez les exige prestar caucion dentro de un proceso.">Seguro de Cumplimiento Judicial (cauciones judiciales)</option>
-                  <option value="Garantía de Cumplimiento para Ecopetrol" data-cuestionario="cumplimiento" data-buscar="garantia de cumplimiento para ecopetrol seguros de cumplimiento contratistas y proveedores de ecopetrol y de las empresas de su grupo.">Garantía de Cumplimiento para Ecopetrol</option>
-                  <option value="Garantía ante la Agencia Nacional de Infraestructura (ANI)" data-cuestionario="cumplimiento" data-buscar="garantia ante la agencia nacional de infraestructura (ani) seguros de cumplimiento concesionarios y estructuras de proyecto que contratan con la ani.">Garantía ante la Agencia Nacional de Infraestructura (ANI)</option>
-                  <option value="Garantía para Entidades Públicas con Régimen Privado de Contratación" data-cuestionario="cumplimiento" data-buscar="garantia para entidades publicas con regimen privado de contratacion seguros de cumplimiento contratistas de entidades publicas que no se rigen por la ley 80 de 1993, como varias empresas industriales y comerciales del estado.">Garantía para Entidades Públicas con Régimen Privado de Contratación</option>
-                  <option value="Garantía para Empresas de Servicios Públicos Domiciliarios" data-cuestionario="cumplimiento" data-buscar="garantia para empresas de servicios publicos domiciliarios seguros de cumplimiento contratistas de empresas de acueducto, energia, gas, aseo y telecomunicaciones domiciliarias.">Garantía para Empresas de Servicios Públicos Domiciliarios</option>
-                </optgroup>
-                <optgroup label="Responsabilidad Civil" data-rama="responsabilidad-civil">
-                  <option value="Póliza de Responsabilidad Civil Extracontractual (RCE)" data-cuestionario="empresarial" data-buscar="poliza de responsabilidad civil extracontractual (rce) responsabilidad civil empresas, comercios, industrias, conjuntos residenciales, parqueaderos, empresas de vigilancia y cualquier negocio que reciba publico o realice operaciones que puedan afectar a terceros.">Póliza de Responsabilidad Civil Extracontractual (RCE)</option>
-                  <option value="Responsabilidad Civil Profesional – Sector Salud" data-cuestionario="empresarial" data-buscar="responsabilidad civil profesional – sector salud responsabilidad civil odontologos, medicos generales y especialistas, fisioterapeutas, personal de enfermeria, tecnicos auxiliares y demas talento humano en salud. tambien clinicas y hospitales.">Responsabilidad Civil Profesional – Sector Salud</option>
-                  <option value="Responsabilidad Civil para Directores y Administradores" data-cuestionario="empresarial" data-buscar="responsabilidad civil para directores y administradores responsabilidad civil juntas directivas, gerentes y administradores de empresas y sociedades, y administradores y consejos de conjuntos de propiedad horizontal.">Responsabilidad Civil para Directores y Administradores</option>
-                  <option value="Responsabilidad Civil para Servidores Públicos" data-cuestionario="empresarial" data-buscar="responsabilidad civil para servidores publicos responsabilidad civil entidades publicas que aseguran a sus cargos directivos y de alta responsabilidad, y servidores publicos que contratan su propia proteccion.">Responsabilidad Civil para Servidores Públicos</option>
-                  <option value="Responsabilidad Civil Profesional para Actividades Misceláneas" data-cuestionario="empresarial" data-buscar="responsabilidad civil profesional para actividades miscelaneas responsabilidad civil ingenieros, arquitectos, abogados, contadores, consultores, interventores y demas profesionales y firmas fuera del sector salud.">Responsabilidad Civil Profesional para Actividades Misceláneas</option>
-                </optgroup>
-                <optgroup label="Manejo y Riesgos Financieros" data-rama="manejo-riesgos-financieros">
-                  <option value="Póliza de Manejo Global Comercial" data-cuestionario="empresarial" data-buscar="poliza de manejo global comercial manejo y riesgos financieros empresas privadas de cualquier tamano, especialmente las que manejan efectivo, inventarios o recaudo.">Póliza de Manejo Global Comercial</option>
-                  <option value="Póliza de Manejo Global para Entidades Estatales" data-cuestionario="empresarial" data-buscar="poliza de manejo global para entidades estatales manejo y riesgos financieros entidades estatales del orden nacional, departamental y municipal.">Póliza de Manejo Global para Entidades Estatales</option>
-                  <option value="Póliza de Infidelidad y Riesgos Financieros (IRF)" data-cuestionario="empresarial" data-buscar="poliza de infidelidad y riesgos financieros (irf) manejo y riesgos financieros entidades financieras, cooperativas, fondos de empleados y empresas con alto volumen de transacciones.">Póliza de Infidelidad y Riesgos Financieros (IRF)</option>
-                  <option value="Póliza de Manejo Particular Individual" data-cuestionario="empresarial" data-buscar="poliza de manejo particular individual manejo y riesgos financieros empresas que quieren amparar a una persona o un cargo puntual (cajero, tesorero, mensajero) y personas a quienes se les exige caucion de manejo.">Póliza de Manejo Particular Individual</option>
-                </optgroup>
-                <optgroup label="Transportes" data-rama="transportes">
-                  <option value="Póliza de Transporte de Mercancías" data-cuestionario="carga" data-buscar="poliza de transporte de mercancias transportes importadores, exportadores, comerciantes, industriales y generadores de carga.">Póliza de Transporte de Mercancías</option>
-                  <option value="Póliza Segurcarga Estado Empresarial" data-cuestionario="carga" data-buscar="poliza segurcarga estado empresarial transportes empresas de transporte terrestre de carga habilitadas en colombia.">Póliza Segurcarga Estado Empresarial</option>
-                  <option value="Póliza de Transporte de Valores" data-cuestionario="empresarial" data-buscar="poliza de transporte de valores transportes empresas de cualquier tipo que trasladan efectivo o titulos valores.">Póliza de Transporte de Valores</option>
-                  <option value="Póliza Segurcarga Estado Propietarios" data-cuestionario="carga" data-buscar="poliza segurcarga estado propietarios transportes propietarios de vehiculos de carga que trabajan vinculados o afiliados a empresas transportadoras.">Póliza Segurcarga Estado Propietarios</option>
-                </optgroup>
-                <optgroup label="Seguros Generales" data-rama="seguros-generales">
-                  <option value="Póliza de Incendio Todo Riesgo" data-cuestionario="inmueble" data-buscar="poliza de incendio todo riesgo seguros generales empresas, comercios, industrias y propietarios de inmuebles que quieren la cobertura de danos mas amplia.">Póliza de Incendio Todo Riesgo</option>
-                  <option value="Póliza Hogar" data-cuestionario="inmueble" data-buscar="poliza hogar seguros generales familias propietarias o arrendatarias de vivienda, y quienes tienen un credito hipotecario.">Póliza Hogar</option>
-                  <option value="Póliza Pyme Multiriesgo" data-cuestionario="empresarial" data-buscar="poliza pyme multiriesgo seguros generales pequenas y medianas empresas, comercios, oficinas, consultorios, restaurantes y talleres.">Póliza Pyme Multiriesgo</option>
-                  <option value="Póliza de Incendio Riesgos Nombrados" data-cuestionario="inmueble" data-buscar="poliza de incendio riesgos nombrados seguros generales empresas y propietarios que buscan una cobertura de danos con riesgos definidos y una prima ajustada.">Póliza de Incendio Riesgos Nombrados</option>
-                  <option value="Póliza de Copropiedades" data-cuestionario="inmueble" data-buscar="poliza de copropiedades seguros generales conjuntos residenciales, edificios de apartamentos y oficinas, y centros comerciales sometidos a propiedad horizontal.">Póliza de Copropiedades</option>
-                  <option value="Póliza de Sustracción" data-cuestionario="inmueble" data-buscar="poliza de sustraccion seguros generales hogares, comercios, industrias y riesgos en licitacion.">Póliza de Sustracción</option>
-                  <option value="Póliza de Lucro Cesante" data-cuestionario="empresarial" data-buscar="poliza de lucro cesante seguros generales empresas cuya operacion se detendria ante un dano en sus instalaciones o maquinaria.">Póliza de Lucro Cesante</option>
-                </optgroup>
-                <optgroup label="Ingeniería y Todo Riesgo" data-rama="ingenieria">
-                  <option value="Póliza Todo Riesgo Construcción (Todo Riesgo Contratista)" data-cuestionario="obra" data-buscar="poliza todo riesgo construccion (todo riesgo contratista) ingenieria y todo riesgo constructores, contratistas de obra publica y privada, y duenos de proyectos.">Póliza Todo Riesgo Construcción (Todo Riesgo Contratista)</option>
-                  <option value="Póliza de Todo Riesgo para Equipo y Maquinaria (maquinaria amarilla)" data-cuestionario="obra" data-buscar="poliza de todo riesgo para equipo y maquinaria (maquinaria amarilla) ingenieria y todo riesgo constructoras, empresas de movimiento de tierra, alquiladores de maquinaria, mineras y contratistas de obra.">Póliza de Todo Riesgo para Equipo y Maquinaria (maquinaria amarilla)</option>
-                  <option value="Póliza de Equipo Electrónico" data-cuestionario="empresarial" data-buscar="poliza de equipo electronico ingenieria y todo riesgo empresas, oficinas, consultorios, colegios y tambien propietarios y arrendatarios de vivienda.">Póliza de Equipo Electrónico</option>
-                  <option value="Póliza de Todo Riesgo Montaje" data-cuestionario="obra" data-buscar="poliza de todo riesgo montaje ingenieria y todo riesgo empresas de montaje electromecanico, contratistas industriales y duenos de proyectos de instalacion de equipos.">Póliza de Todo Riesgo Montaje</option>
-                  <option value="Póliza de Rotura de Maquinaria" data-cuestionario="empresarial" data-buscar="poliza de rotura de maquinaria ingenieria y todo riesgo industrias, plantas de produccion, hospitales, edificios con equipos criticos (ascensores, plantas electricas, calderas).">Póliza de Rotura de Maquinaria</option>
-                </optgroup>
-                <optgroup label="Autos Livianos" data-rama="autos-livianos">
-                  <option value="Seguro para Carros: planes Clásico, Integral y Élite" data-cuestionario="autos" data-buscar="seguro para carros: planes clasico, integral y elite autos livianos propietarios de automoviles, camionetas y camperos de servicio particular.">Seguro para Carros: planes Clásico, Integral y Élite</option>
-                  <option value="FamiEstado" data-cuestionario="autos" data-buscar="famiestado autos livianos propietarios de automoviles, camionetas sw, camperos, camionetas cerradas y pick-ups de servicio y uso particular.">FamiEstado</option>
-                  <option value="MotoEstado" data-cuestionario="autos" data-buscar="motoestado autos livianos propietarios de motocicletas.">MotoEstado</option>
-                  <option value="TaxiEstado" data-cuestionario="autos" data-buscar="taxiestado autos livianos propietarios y empresas de taxis.">TaxiEstado</option>
-                  <option value="Genio Comercial" data-cuestionario="autos" data-buscar="genio comercial autos livianos propietarios de vehiculos de carga liviana de uso comercial.">Genio Comercial</option>
-                  <option value="Genio Pasajeros" data-cuestionario="autos" data-buscar="genio pasajeros autos livianos propietarios y empresas de transporte de pasajeros.">Genio Pasajeros</option>
-                  <option value="RCE para Automóviles de Servicio Particular Genial" data-cuestionario="autos" data-buscar="rce para automoviles de servicio particular genial autos livianos personas naturales propietarias de automoviles, station wagon, camionetas cerradas y camperos cabinados de uso familiar que circulen en cundinamarca, boyaca, tolima, caldas, quindio, risaralda, los santanderes, cali, tulua y popayan, y que no hayan sido taxis.">RCE para Automóviles de Servicio Particular Genial</option>
-                </optgroup>
-                <optgroup label="Autos Pesados" data-rama="autos-pesados">
-                  <option value="Póliza para Vehículos de Carga, Volquetas y Carrocerías Especiales Genio" data-cuestionario="autos" data-buscar="poliza para vehiculos de carga, volquetas y carrocerias especiales genio autos pesados propietarios y administradores de camiones, tractocamiones, volquetas y vehiculos con carrocerias especiales.">Póliza para Vehículos de Carga, Volquetas y Carrocerías Especiales Genio</option>
-                  <option value="RCE Básica para Vehículos de Carga, Volquetas y Carrocerías Especiales Genio" data-cuestionario="autos" data-buscar="rce basica para vehiculos de carga, volquetas y carrocerias especiales genio autos pesados propietarios de camiones y volquetas que necesitan, o estan obligados a tener, la responsabilidad civil extracontractual.">RCE Básica para Vehículos de Carga, Volquetas y Carrocerías Especiales Genio</option>
-                  <option value="Seguro en Exceso de RCE para Vehículos de Carga, Volquetas y Carrocerías Especiales Genio" data-cuestionario="autos" data-buscar="seguro en exceso de rce para vehiculos de carga, volquetas y carrocerias especiales genio autos pesados transportadores y flotas a los que se les exigen limites de rce superiores a los de la poliza basica.">Seguro en Exceso de RCE para Vehículos de Carga, Volquetas y Carrocerías Especiales Genio</option>
-                </optgroup>
-                <optgroup label="Seguros Obligatorios" data-rama="seguros-obligatorios">
-                  <option value="Póliza de RCC para Servicio Público" data-cuestionario="empresarial" data-buscar="poliza de rcc para servicio publico seguros obligatorios empresas de servicio publico de transporte de pasajeros, para las que es requisito de operacion.">Póliza de RCC para Servicio Público</option>
-                  <option value="Póliza de RCE para Servicio Público" data-cuestionario="empresarial" data-buscar="poliza de rce para servicio publico seguros obligatorios empresas de servicio publico de transporte de pasajeros, para las que es requisito de operacion.">Póliza de RCE para Servicio Público</option>
-                  <option value="Póliza en Exceso RCE para Servicio Público" data-cuestionario="empresarial" data-buscar="poliza en exceso rce para servicio publico seguros obligatorios empresas de servicio publico de transporte de pasajeros que quieren limites mayores.">Póliza en Exceso RCE para Servicio Público</option>
-                  <option value="Póliza en Exceso RCC para Servicio Público" data-cuestionario="empresarial" data-buscar="poliza en exceso rcc para servicio publico seguros obligatorios empresas de servicio publico de transporte de pasajeros que quieren limites mayores.">Póliza en Exceso RCC para Servicio Público</option>
-                </optgroup>
-                <optgroup label="Vida Individual" data-rama="vida-individual">
-                  <option value="Vida Fácil" data-cuestionario="personas" data-buscar="vida facil vida individual personas que quieren proteger a su familia con un seguro de vida flexible y economico.">Vida Fácil</option>
-                  <option value="Vida Fácil Deudores" data-cuestionario="personas" data-buscar="vida facil deudores vida individual personas naturales entre 18 y 69 anos que tienen creditos.">Vida Fácil Deudores</option>
-                  <option value="Siempre Vida" data-cuestionario="personas" data-buscar="siempre vida vida individual personas que buscan una proteccion permanente y un componente de ahorro de largo plazo.">Siempre Vida</option>
-                  <option value="Vida Fácil con Ahorro" data-cuestionario="personas" data-buscar="vida facil con ahorro vida individual personas que quieren combinar proteccion y ahorro.">Vida Fácil con Ahorro</option>
-                </optgroup>
-                <optgroup label="Vida Grupo y Colectivos" data-rama="vida-grupo">
-                  <option value="Vida Grupo Tradicional" data-cuestionario="personas" data-buscar="vida grupo tradicional vida grupo y colectivos empresas, fondos de empleados, cooperativas, asociaciones y agremiaciones que quieren dar un beneficio de vida a su grupo.">Vida Grupo Tradicional</option>
-                  <option value="Vida Grupo Deudores" data-cuestionario="personas" data-buscar="vida grupo deudores vida grupo y colectivos entidades financieras, cooperativas, fondos de empleados y empresas que otorgan credito.">Vida Grupo Deudores</option>
-                  <option value="Vida Grupo Servidores Públicos" data-cuestionario="personas" data-buscar="vida grupo servidores publicos vida grupo y colectivos gobernaciones, distritos, municipios y alcaldias locales, que actuan como tomadores para asegurar a concejales, ediles, personeros, diputados y alcaldes.">Vida Grupo Servidores Públicos</option>
-                  <option value="Vida Grupo Familiar Gastos Emergentes" data-cuestionario="personas" data-buscar="vida grupo familiar gastos emergentes vida grupo y colectivos empresas, asociaciones y grupos que quieren ofrecer a sus integrantes y familias un respaldo para gastos funerarios y emergentes.">Vida Grupo Familiar Gastos Emergentes</option>
-                  <option value="Vida Grupo Plan Protección Vida Estado" data-cuestionario="personas" data-buscar="vida grupo plan proteccion vida estado vida grupo y colectivos personas juridicas: empresas, fondos de empleados, asociaciones de padres de familia, juntas de conjuntos residenciales, entre otras.">Vida Grupo Plan Protección Vida Estado</option>
-                  <option value="Vida Colectivo Laboral" data-cuestionario="personas" data-buscar="vida colectivo laboral vida grupo y colectivos empresas y profesionales independientes que contratan personal que aun no cumple el periodo minimo de cotizacion al sistema general de pensiones.">Vida Colectivo Laboral</option>
-                  <option value="Colectivo Convenio USO" data-cuestionario="personas" data-buscar="colectivo convenio uso vida grupo y colectivos contratistas de ecopetrol que deben asegurar a todos sus trabajadores segun la convencion colectiva uso.">Colectivo Convenio USO</option>
-                </optgroup>
-                <optgroup label="Accidentes Personales" data-rama="accidentes-personales">
-                  <option value="Póliza Integral Estudiantil (Accidentes Personales Integrales Estudiantiles)" data-cuestionario="personas" data-buscar="poliza integral estudiantil (accidentes personales integrales estudiantiles) accidentes personales colegios, jardines, universidades e instituciones educativas, y asociaciones de padres de familia.">Póliza Integral Estudiantil (Accidentes Personales Integrales Estudiantiles)</option>
-                  <option value="Accidentes Personales Colectivo Tradicional" data-cuestionario="personas" data-buscar="accidentes personales colectivo tradicional accidentes personales empresas, asociaciones, clubes deportivos, cooperativas y cualquier grupo que quiera proteger a sus integrantes frente a accidentes.">Accidentes Personales Colectivo Tradicional</option>
-                  <option value="Accidentes Personales Individual" data-cuestionario="personas" data-buscar="accidentes personales individual accidentes personales personas que quieren un respaldo economico frente a accidentes: independientes, deportistas, motociclistas.">Accidentes Personales Individual</option>
-                  <option value="Accidentes Personales en Accidente de Tránsito – Vehículos Livianos" data-cuestionario="personas" data-buscar="accidentes personales en accidente de transito – vehiculos livianos accidentes personales conductores y propietarios de vehiculos livianos, y empresas con flotas o conductores.">Accidentes Personales en Accidente de Tránsito – Vehículos Livianos</option>
-                  <option value="Accidentes Personales en Accidente de Tránsito – Vehículos Pesados" data-cuestionario="personas" data-buscar="accidentes personales en accidente de transito – vehiculos pesados accidentes personales conductores de vehiculos de carga y empresas transportadoras.">Accidentes Personales en Accidente de Tránsito – Vehículos Pesados</option>
-                </optgroup>
-                <optgroup label="Salud" data-rama="salud">
-                  <option value="Póliza de Hospitalización y Cirugía" data-cuestionario="personas" data-buscar="poliza de hospitalizacion y cirugia salud empresas, fondos de empleados y asociaciones que quieren dar un beneficio de salud a su grupo.">Póliza de Hospitalización y Cirugía</option>
-                  <option value="Póliza de Salud – Diagnóstico de Cáncer" data-cuestionario="personas" data-buscar="poliza de salud – diagnostico de cancer salud personas naturales y empresas, cooperativas, asociaciones, colegios e instituciones de educacion superior que quieren asegurar a su grupo.">Póliza de Salud – Diagnóstico de Cáncer</option>
-                  <option value="Seguro Cuida+" data-cuestionario="personas" data-buscar="seguro cuida+ salud personas y empresas que quieren un respaldo economico de salud a bajo costo para si mismas o sus colaboradores.">Seguro Cuida+</option>
-                  <option value="Seguro Salud Mental" data-cuestionario="personas" data-buscar="seguro salud mental salud personas y empresas que quieren respaldar el bienestar mental y emocional de sus colaboradores.">Seguro Salud Mental</option>
-                  <option value="Gastos Médicos por Complicaciones Médico Quirúrgicas" data-cuestionario="personas" data-buscar="gastos medicos por complicaciones medico quirurgicas salud profesionales de la salud de areas quirurgicas y clinicas u hospitales, que toman la poliza a favor de sus pacientes.">Gastos Médicos por Complicaciones Médico Quirúrgicas</option>
-                  <option value="Contractura Mamaria y/o Ruptura de Prótesis Mamarias" data-cuestionario="personas" data-buscar="contractura mamaria y/o ruptura de protesis mamarias salud pacientes que van a someterse a una cirugia de implantes mamarios.">Contractura Mamaria y/o Ruptura de Prótesis Mamarias</option>
-                </optgroup>
-                <option value="Otro">No sé cuál necesito: quiero asesoría</option>
-              <!-- POLIZAS:FIN -->
-            </select>
-            <p class="form-ayuda" id="ramaAyuda">¿Dudas sobre cuál elegir? Revisa el
-              <a href="seguros.html" target="_blank" rel="noopener">catálogo con preguntas frecuentes</a>
-              o elige «No estoy seguro» y te orientamos.</p>
-          </div>
-
-          <div class="form-group">
-            <label for="mensaje">Mensaje (opcional)</label>
-            <textarea id="mensaje" name="mensaje" placeholder="Cuéntanos qué necesitas proteger..." rows="4"></textarea>
-          </div>
-
-          <div class="form-group form-consent">
-            <label for="autorizacion_datos" class="consent-label">
-              <input type="checkbox" id="autorizacion_datos" name="autorizacion_datos" required>
-              <span id="autorizacionTexto">
-                Autorizo a AsiSeguros el tratamiento de mis datos personales para ser contactado con
-                fines de cotización y asesoría en seguros, conforme a la Ley 1581 de 2012 y a la
-                <a href="politica-tratamiento-datos.html" target="_blank" rel="noopener">Política de Tratamiento de Datos</a>. *
-              </span>
-            </label>
-          </div>
-
-          <!-- Trampa para robots: oculta a la vista, una persona nunca la rellena -->
-          <div class="campo-trampa" aria-hidden="true">
-            <label for="empresa_web">No rellenar</label>
-            <input type="text" id="empresa_web" name="empresa_web" tabindex="-1" autocomplete="off">
-          </div>
-
-          <div class="form-aviso" id="formAviso" role="status" aria-live="polite"></div>
-
-          <button type="submit" class="btn btn-primary">
-            <i class="fas fa-paper-plane"></i> Enviar cotización
-          </button>
-        </form>
-      </div>
-    </div>
-  </section>
-
-  <!-- ========== FOOTER ========== -->
-  <footer class="footer">
-    <div class="container">
-      <div class="footer-grid">
-        <div class="footer-brand">
-          <img src="assets/img/logo-web.png" alt="AsiSeguros" class="footer-logo" width="82" height="50" loading="lazy">
-          <p>
-            Agencia de seguros comprometida con la protección integral de personas, familias
-            y empresas en Colombia. Tu tranquilidad es nuestro compromiso.
-          </p>
-          <div class="footer-social">
-            <a href="https://www.facebook.com/profile.php?id=61556481256358" target="_blank" rel="noopener" aria-label="Facebook"><i class="fab fa-facebook-f"></i></a>
-            <a href="https://www.instagram.com/asisegurosasiste/" target="_blank" rel="noopener" aria-label="Instagram"><i class="fab fa-instagram"></i></a>
-            <a href="https://www.linkedin.com/company/asi-seguros/" target="_blank" rel="noopener" aria-label="LinkedIn"><i class="fab fa-linkedin-in"></i></a>
-            <a href="https://www.tiktok.com/@asiseguros" target="_blank" rel="noopener" aria-label="TikTok"><i class="fab fa-tiktok"></i></a>
-          </div>
-        </div>
-
-        <div class="footer-column">
-          <h4>Navegación</h4>
-          <ul>
-            <li><a href="#inicio"><i class="fas fa-chevron-right"></i> Inicio</a></li>
-            <li><a href="#nosotros"><i class="fas fa-chevron-right"></i> Nosotros</a></li>
-            <li><a href="#portafolio"><i class="fas fa-chevron-right"></i> Portafolio</a></li>
-            <li><a href="#como-trabajamos"><i class="fas fa-chevron-right"></i> Cómo trabajamos</a></li>
-            <li><a href="#contacto"><i class="fas fa-chevron-right"></i> Contacto</a></li>
-          </ul>
-        </div>
-
-        <div class="footer-column">
-          <h4>Nuestros Seguros</h4>
-          <ul>
-            <li><a href="seguros.html?familia=empresas"><i class="fas fa-chevron-right"></i> Empresas y contratación</a></li>
-            <li><a href="seguros.html?familia=patrimonio"><i class="fas fa-chevron-right"></i> Patrimonio</a></li>
-            <li><a href="seguros.html?familia=movilidad"><i class="fas fa-chevron-right"></i> Movilidad</a></li>
-            <li><a href="seguros.html?familia=personas"><i class="fas fa-chevron-right"></i> Personas</a></li>
-            <li><a href="seguros.html"><i class="fas fa-chevron-right"></i> Preguntas frecuentes</a></li>
-            <li><a href="seguros.html#siniestros"><i class="fas fa-chevron-right"></i> ¿Tuviste un siniestro?</a></li>
-          </ul>
-        </div>
-
-        <div class="footer-column">
-          <h4>Contacto</h4>
-          <div class="footer-contact-item">
-            <i class="fab fa-whatsapp"></i>
-            <a href="https://wa.me/573160108134">+57 316 0108134</a>
-          </div>
-          <div class="footer-contact-item">
-            <i class="fas fa-envelope"></i>
-            <a href="mailto:ventas@asiseguros.com">ventas@asiseguros.com</a>
-          </div>
-          <div class="footer-contact-item">
-            <i class="fas fa-clock"></i>
-            <span>Lun - Vie: 8:00 AM - 6:00 PM</span>
-          </div>
-          <div class="footer-contact-item">
-            <i class="fas fa-map-marker-alt"></i>
-            <span>Calle 106 No. 51-19, piso 2, Bogotá D.C. · Cobertura nacional</span>
-          </div>
-        </div>
-      </div>
-
-      <div class="footer-bottom">
-        <span>&copy; 2026 AsiSeguros. Todos los derechos reservados.</span>
-        <div class="footer-bottom-links">
-          <a href="politica-tratamiento-datos.html">Política de Privacidad</a>
-          <a href="terminos-y-condiciones.html">Términos y Condiciones</a>
-        </div>
-      </div>
-
+<footer class="footer"><div class="container"><div class="footer-grid">
+<div class="footer-brand"><img src="assets/img/logo-web.png" alt="AsiSeguros" class="footer-logo" width="82" height="50">
+<p>Agencia de seguros digital y asistencias para personas, familias y empresas en Colombia. Tu tranquilidad es nuestro compromiso.</p></div>
+<div class="footer-column"><h4>Seguros</h4><ul><li><a href="seguros.html"><i class="fas fa-chevron-right"></i> Portafolio y preguntas frecuentes</a></li><li><a href="cotizar.html"><i class="fas fa-chevron-right"></i> Cotiza tu seguro</a></li></ul></div>
+<div class="footer-column"><h4>Asistencias</h4><ul><li><a href="asistencias/"><i class="fas fa-chevron-right"></i> Planes y asistencias</a></li></ul></div>
+<div class="footer-column"><h4>Contacto</h4>
+<div class="footer-contact-item"><i class="fab fa-whatsapp"></i><a href="https://wa.me/573160108134">+57 316 0108134</a></div>
+<div class="footer-contact-item"><i class="fas fa-envelope"></i><a href="mailto:ventas@asiseguros.com">ventas@asiseguros.com</a></div>
+<div class="footer-contact-item"><i class="fas fa-map-marker-alt"></i><span>Calle 106 No. 51-19, piso 2, Bogotá D.C. · Cobertura nacional</span></div></div>
+</div><div class="footer-bottom"><span>&copy; 2026 AsiSeguros. Todos los derechos reservados.</span><div class="footer-bottom-links"><a href="politica-tratamiento-datos.html">Política de Privacidad</a><a href="terminos-y-condiciones.html">Términos y Condiciones</a></div></div>
       <p class="footer-legal-note">
         AsiSeguros es el nombre comercial de ASISEGUROS LTDA, NIT 901.483.323-4, agencia de seguros
         que actúa como intermediario y no asume la calidad de aseguradora. Las pólizas son expedidas
@@ -956,8 +226,7 @@
         información de este sitio es comercial e informativa y no constituye oferta; las coberturas,
         exclusiones y deducibles aplicables son únicamente los señalados en la póliza.
       </p>
-    </div>
-  </footer>
+</div></footer>
 
   <!-- Aviso de privacidad previo a WhatsApp.
        Legal: el canal de WhatsApp recolecta datos personales, así que hay que
@@ -969,7 +238,7 @@
         Al continuar abrirás una conversación de WhatsApp con <strong>AsiSeguros</strong>
         (ASISEGUROS LTDA, NIT 901.483.323-4). Los datos que compartas por ese canal
         —tu número, tu nombre y lo que nos cuentes— se tratarán únicamente para
-        atender tu solicitud y ofrecerte asesoría en seguros.
+        atender tu solicitud y darte información sobre seguros y planes de asistencia.
       </p>
       <p>
         Puedes conocer, actualizar, rectificar o suprimir tus datos escribiendo a
@@ -985,17 +254,7 @@
     </div>
   </div>
 
-  <!-- ========== WHATSAPP FLOAT ========== -->
-  <a href="https://wa.me/573160108134?text=Hola%2C%20quiero%20informaci%C3%B3n%20sobre%20seguros"
-     class="whatsapp-float" target="_blank" rel="noopener" aria-label="Contactar por WhatsApp">
-    <i class="fab fa-whatsapp"></i>
-  </a>
-
-  <button class="scroll-top" aria-label="Volver arriba">
-    <i class="fas fa-chevron-up"></i>
-  </button>
-
-  <script src="js/main.js?v=11"></script>
+  <script src="js/main.js?v=12"></script>
   <script src="js/cookies.js?v=1"></script>
   <script src="js/conversiones.js?v=3"></script>
 </body>

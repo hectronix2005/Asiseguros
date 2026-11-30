@@ -57,7 +57,7 @@ function construir_pagina(string $titulo, string $metaDescripcion, string $conte
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
 
   <link rel="preload" href="assets/fonts/montserrat-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="css/iconos.css?v=1">
+  <link rel="stylesheet" href="css/iconos.css?v=2">
   <link rel="stylesheet" href="css/styles.css?v=4">
   <style>
     .legal-page { padding: 60px 0 80px; }
@@ -93,14 +93,15 @@ function construir_pagina(string $titulo, string $metaDescripcion, string $conte
 
   <header class="header" id="header">
     <div class="container">
-      <a href="index.html" class="logo">
+      <a href="./" class="logo">
         <img src="assets/img/logo-web.png" alt="AsiSeguros" width="90" height="55">
       </a>
       <nav>
         <ul class="nav-menu">
-          <li><a href="index.html#inicio">Inicio</a></li>
-          <li><a href="index.html#portafolio">Portafolio</a></li>
-          <li><a href="index.html#contacto">Contacto</a></li>
+          <li><a href="./">Inicio</a></li>
+          <li><a href="asistencias/">Asistencias</a></li>
+          <li><a href="seguros.html">Portafolio</a></li>
+          <li><a href="cotizar.html#contacto">Contacto</a></li>
         </ul>
       </nav>
     </div>
@@ -108,7 +109,7 @@ function construir_pagina(string $titulo, string $metaDescripcion, string $conte
 
   <main class="legal-page">
     <div class="container">
-      <a href="index.html" class="legal-back"><i class="fas fa-arrow-left"></i> Volver al inicio</a>
+      <a href="./" class="legal-back"><i class="fas fa-arrow-left"></i> Volver al inicio</a>
 
       <h1>{$t}</h1>
       <p class="legal-meta">ASISEGUROS LTDA · NIT 901.483.323-4 · Última actualización: {$f}</p>

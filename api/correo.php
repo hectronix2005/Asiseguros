@@ -101,6 +101,12 @@ function esc(string $t): string {
     return htmlspecialchars($t, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 }
 
+/** Las solicitudes de la página de Asistencias llegan con este prefijo. */
+function es_asistencia(string $tipo): bool
+{
+    return strncmp($tipo, 'Asistencias:', 12) === 0;
+}
+
 /** Filas de la tabla de datos, omitiendo lo vacío. */
 function filas_html(array $datos): string
 {
@@ -138,7 +144,10 @@ function enviar_aviso(string $para, array $s, array $det = []): bool
     $wa = 'https://wa.me/57' . preg_replace('/\D/', '', $tel);
 
     /* ---------- versión en texto plano ---------- */
-    $plano = "Nueva solicitud de cotización\n"
+    $asis = es_asistencia($tipo);
+    $clase = $asis ? 'Solicitud de asistencia' : 'Cotización';
+
+    $plano = ($asis ? "Nueva solicitud de asistencia\n" : "Nueva solicitud de cotización\n")
            . str_repeat('=', 40) . "\n\n"
            . "Radicado: {$rad}\n"
            . "Fecha:    {$fechaLegible}\n"
@@ -249,7 +258,7 @@ function enviar_aviso(string $para, array $s, array $det = []): bool
             . "--{$sep}--\r\n";
 
     // El asunto lleva acentos: hay que codificarlo o llega ilegible.
-    $asunto = '=?UTF-8?B?' . base64_encode("Cotización {$rad} — {$tipo}") . '?=';
+    $asunto = '=?UTF-8?B?' . base64_encode("{$clase} {$rad} — {$tipo}") . '?=';
 
     $cabeceras = "From: Sitio web AsiSeguros <" . REMITENTE_SOBRE . ">\r\n"
                . ($mail !== '' ? "Reply-To: " . $mail . "\r\n" : '')
@@ -290,9 +299,14 @@ function enviar_acuse(array $s): bool
     $fechaLegible = $fecha !== '' ? date('d/m/Y \a \l\a\s H:i', strtotime($fecha)) : '';
     $nombreCorto  = trim(explode(' ', trim($nom))[0] ?: $nom);
 
+    $asis = es_asistencia($tipo);
+    $finalidad = $asis ? 'contactarte con información sobre planes de asistencia.'
+                       : 'contactarte para cotizar y asesorarte en seguros.';
+
     /* ---------- texto plano ---------- */
     $plano = "Hola {$nombreCorto},\n\n"
-           . "Recibimos tu solicitud de cotización y un asesor se comunicará contigo.\n\n"
+           . ($asis ? "Recibimos tu solicitud sobre asistencias y un asesor se comunicará contigo.\n\n"
+                    : "Recibimos tu solicitud de cotización y un asesor se comunicará contigo.\n\n")
            . "Radicado: {$rad}\n"
            . "Producto: {$tipo}\n"
            . "Fecha:    {$fechaLegible}\n\n"
@@ -302,12 +316,13 @@ function enviar_acuse(array $s): bool
            . "El {$fechaLegible} autorizaste lo siguiente:\n\n"
            . "  \"{$texto}\"\n\n"
            . "Responsable: ASISEGUROS LTDA, NIT 901.483.323-4.\n"
-           . "Finalidad: contactarte para cotizar y asesorarte en seguros.\n\n"
+           . "Finalidad: {$finalidad}\n\n"
            . "Puedes conocer, actualizar, rectificar o suprimir tus datos, y revocar\n"
            . "esta autorización, escribiendo a " . CORREO_CONTACTO . ".\n"
            . "Política completa: https://www.asiseguros.com/politica-tratamiento-datos.html\n\n"
-           . "AsiSeguros es una agencia de seguros que actúa como intermediario.\n"
-           . "Las pólizas son expedidas por Seguros del Estado S.A. y Seguros de Vida del Estado S.A.\n";
+           . ($asis ? "AsiSeguros es el nombre comercial de ASISEGUROS LTDA.\n"
+                    : "AsiSeguros es una agencia de seguros que actúa como intermediario.\n"
+                      . "Las pólizas son expedidas por Seguros del Estado S.A. y Seguros de Vida del Estado S.A.\n");
 
     /* ---------- HTML ---------- */
     $html =
@@ -326,7 +341,7 @@ function enviar_acuse(array $s): bool
     . '<tr><td style="padding:24px 28px 0">'
     . '<p style="margin:0 0 14px;font-size:15px;color:#334155;line-height:1.65">'
     . 'Hola ' . esc($nombreCorto) . ', gracias por escribirnos. Un asesor se comunicará contigo '
-    . 'para darte la cotización de <strong>' . esc($tipo) . '</strong>.</p>'
+    . ($asis ? 'sobre <strong>' : 'para darte la cotización de <strong>') . esc($tipo) . '</strong>.</p>'
     . '<p style="margin:0;font-size:14px;color:#64748b;line-height:1.65">'
     . 'Guarda este radicado por si necesitas hacer seguimiento.</p>'
     . '</td></tr>'
@@ -350,9 +365,11 @@ function enviar_acuse(array $s): bool
 
     . '</table>'
     . '<p style="margin:16px 0 0;font-size:11px;color:#94a3b8;line-height:1.6;max-width:520px">'
-    . 'AsiSeguros es el nombre comercial de ASISEGUROS LTDA, agencia de seguros que actúa como '
-    . 'intermediario y no asume la calidad de aseguradora. Las pólizas son expedidas por '
-    . 'Seguros del Estado S.A., vigilada por la Superintendencia Financiera de Colombia.</p>'
+    . ($asis ? 'AsiSeguros es el nombre comercial de ASISEGUROS LTDA.'
+             : 'AsiSeguros es el nombre comercial de ASISEGUROS LTDA, agencia de seguros que actúa como '
+               . 'intermediario y no asume la calidad de aseguradora. Las pólizas son expedidas por '
+               . 'Seguros del Estado S.A., vigilada por la Superintendencia Financiera de Colombia.')
+    . '</p>'
     . '</td></tr></table></body></html>';
 
     $sep = '=_asi_' . bin2hex(random_bytes(8));

@@ -65,6 +65,11 @@
   RewriteCond %{HTTP_HOST} ^asiseguros\.com$ [NC]
   RewriteRule ^(.*)$ https://www.asiseguros.com/$1 [R=301,L]
 
+  # El formulario vive en cotizar.html: los enlaces antiguos a la portada con
+  # ?seguro=<póliza> (anuncios, guías compartidas) conservan la consulta.
+  RewriteCond %{QUERY_STRING} (^|&)seguro=
+  RewriteRule ^(index\.html)?$ /cotizar.html [R=301,L]
+
   # La entrada de asistencia legal concentra ~1.470 visitas humanas al mes
   # (medido en los registros del servidor). Mandarla a la portada desperdicia
   # esa intención: se lleva a los diferenciales, donde está la asesoría
@@ -88,20 +93,20 @@
 # Estaban indexadas en Google. Sin esto darían 404 y se perdería el posicionamiento.
 
 Redirect 301 /quienes-somos/              /#nosotros
-Redirect 301 /contactanos/                /#contacto
-Redirect 301 /explora-nuestras-soluciones/ /#portafolio
+Redirect 301 /contactanos/                /cotizar.html
+Redirect 301 /explora-nuestras-soluciones/ /seguros.html
 Redirect 301 /privacy-policy/             /politica-tratamiento-datos.html
 
-# Asistencias: ese producto no está en el sitio nuevo, van al inicio
-Redirect 301 /conoce-nuestros-planes-asi/ /
-Redirect 301 /asistencia-legal/           /
-Redirect 301 /asistencia-medica/          /
-Redirect 301 /asistencia-odontologica/    /
-Redirect 301 /asistencia-vial/            /
+# Asistencias: tienen página propia
+Redirect 301 /conoce-nuestros-planes-asi/ /asistencias/
+Redirect 301 /asistencia-legal/           /asistencias/
+Redirect 301 /asistencia-medica/          /asistencias/
+Redirect 301 /asistencia-odontologica/    /asistencias/
+Redirect 301 /asistencia-vial/            /asistencias/
 
 # Tienda y productos de WooCommerce
-# La tienda del WordPress anterior no tiene equivalente: los planes Así salieron
-# del portafolio. Se responde 410 y no 301 a la portada porque Google trata el
+# La tienda del WordPress anterior no tiene equivalente (los planes ASI se
+# muestran hoy en /asistencias/). Se responde 410 y no 301 a la portada porque Google trata el
 # redirect masivo al inicio como «soft 404»: deja la URL en el índice —con su
 # marcado de producto— y la sigue reportando. Ese fue el origen del aviso de
 # «Fragmentos de productos» de septiembre de 2026, que señalaba

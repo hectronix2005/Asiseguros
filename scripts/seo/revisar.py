@@ -71,7 +71,7 @@ class Pagina(HTMLParser):
 
 def paginas_por_defecto():
     sm = open(os.path.join(RAIZ, 'sitemap.xml')).read()
-    en_sitemap = [u.replace(BASE, '') or 'index.html' for u in re.findall(r'<loc>([^<]+)</loc>', sm)]
+    en_sitemap = [(r := u.replace(BASE, '')) + ('index.html' if r == '' or r.endswith('/') else '') for u in re.findall(r'<loc>([^<]+)</loc>', sm)]
     sueltas = [f for f in os.listdir(RAIZ) if f.endswith('.html') and f not in NO_CONTENIDO]
     return sorted(set(p for p in en_sitemap + sueltas if p not in NO_CONTENIDO)), set(en_sitemap)
 
@@ -85,7 +85,7 @@ def revisar(f, en_sitemap, todas):
     err, adv = [], []
     s = open(os.path.join(RAIZ, f), encoding='utf-8').read()
     p = Pagina(); p.feed(s)
-    url = BASE + ('' if f == 'index.html' else f)
+    url = BASE + (f[:-len('index.html')] if f.endswith('index.html') else f)
     titulo = html.unescape(m.group(1)).strip() if (m := re.search(r'<title>([^<]*)</title>', s)) else ''
     desc = p.metas.get('description', '')
 
@@ -122,7 +122,7 @@ def revisar(f, en_sitemap, todas):
             err.append(f'JSON-LD inválido: {e}'); continue
         for nodo in d.get('@graph', [d]):
             tipos[nodo.get('@type')] = nodo; grafo.append(nodo)
-    es_guia = f not in ('index.html', 'seguros.html', 'asesoria-juridica.html')
+    es_guia = f not in ('index.html', 'seguros.html', 'asesoria-juridica.html', 'cotizar.html', 'asistencias/index.html')
     if es_guia:
         art = tipos.get('Article')
         if not art: err.append('falta Article en JSON-LD')
@@ -160,6 +160,8 @@ def revisar(f, en_sitemap, todas):
                 adv.append(f'enlace externo sin rel=noopener: {h[:60]}')
             continue
         destino = re.split(r'[?#]', h)[0]
+        if destino.endswith('.html'):
+            destino = os.path.normpath(os.path.join(os.path.dirname(f), destino))
         if destino.endswith('.html') and not os.path.exists(os.path.join(RAIZ, destino)):
             err.append(f'enlace roto a {destino}')
         elif destino.endswith('.html') and f in en_sitemap and destino not in en_sitemap \
@@ -185,8 +187,10 @@ def revisar(f, en_sitemap, todas):
     if re.search(r'\bcorredor(es)? de seguros\b', s, re.I) and 'no es corredor' not in s.lower():
         err.append('usa «corredor de seguros»: AsiSeguros es agencia')
     if es_guia and 'art-fuentes' not in s and 'Decreto' in s: adv.append('cita normas sin sección de fuentes enlazadas')
-    if 'Seguros del Estado' not in s: adv.append('no nombra a la aseguradora que expide')
-    if 'intermediario' not in s: err.append('no aclara que AsiSeguros es intermediario')
+    # La página de asistencias no vende pólizas: no aplica hablar de intermediación
+    if f != 'asistencias/index.html':
+        if 'Seguros del Estado' not in s: adv.append('no nombra a la aseguradora que expide')
+        if 'intermediario' not in s: err.append('no aclara que AsiSeguros es intermediario')
     if re.search(r'\btasas?\s+(de|del)\s+\d|\bprima\s+de\s+\$\s?\d', texto, re.I):
         err.append('parece publicar una tasa o prima en cifras')
     return err, adv, palabras, tejas(texto)
