@@ -30,6 +30,40 @@ function archivo_seguimiento(): string
     return dir_datos() . '/seguimiento.csv';
 }
 
+/**
+ * Agrega filas a un CSV, creando la cabecera si está vacío. Devuelve false si no
+ * quedaron escritas. La barra invertida se cambia por «/»: al final de un texto
+ * haría que la lectura se tragara las filas siguientes.
+ */
+function anexar_csv(string $ruta, array $cabecera, array ...$filas): bool
+{
+    // Se arma todo en memoria y se escribe de una vez: o quedan todas las filas o ninguna
+    $mem = fopen('php://temp', 'w+');
+    foreach ($filas as $f) {
+        fputcsv($mem, array_map(fn($v) => str_replace('\\', '/', (string)$v), $f), ',', '"', '\\');
+    }
+    $cab = fopen('php://temp', 'w+');
+    fputcsv($cab, $cabecera, ',', '"', '\\');
+    $texto = (string)stream_get_contents($mem, -1, 0);
+    $encabezado = "\xEF\xBB\xBF" . stream_get_contents($cab, -1, 0);
+    fclose($mem);
+    fclose($cab);
+
+    $fh = @fopen($ruta, 'a');
+    if ($fh === false) return false;
+    $ok = flock($fh, LOCK_EX);
+    if ($ok) {
+        $tam = (int)(fstat($fh)['size'] ?? 0);
+        if ($tam === 0) $texto = $encabezado . $texto;
+        $ok = @fwrite($fh, $texto) === strlen($texto) && fflush($fh);
+        if (!$ok) @ftruncate($fh, $tam);
+        flock($fh, LOCK_UN);
+    }
+    fclose($fh);
+    @chmod($ruta, 0640);
+    return $ok;
+}
+
 /** Historial por radicado, del cambio más antiguo al más reciente. */
 function historial_seguimiento(): array
 {
@@ -55,21 +89,10 @@ function registrar_estado(string $radicado, string $estado, string $quien, strin
     }
     if (!$existe) return ['ok' => false, 'error' => 'No existe una solicitud con ese radicado.'];
 
-    $ruta = archivo_seguimiento();
-    $nuevo = !is_file($ruta);
-    $fh = @fopen($ruta, 'a');
-    if ($fh === false) return ['ok' => false, 'error' => 'No se pudo guardar el seguimiento.'];
-    if (flock($fh, LOCK_EX)) {
-        if ($nuevo) {
-            fwrite($fh, "\xEF\xBB\xBF");
-            fputcsv($fh, ['radicado', 'fecha_hora', 'estado', 'quien', 'nota'], ',', '"', '\\');
-        }
-        fputcsv($fh, [$radicado, date('c'), $estado, mb_substr($quien, 0, 60), mb_substr($nota, 0, 300)], ',', '"', '\\');
-        fflush($fh);
-        flock($fh, LOCK_UN);
+    if (!anexar_csv(archivo_seguimiento(), ['radicado', 'fecha_hora', 'estado', 'quien', 'nota'],
+            [$radicado, date('c'), $estado, mb_substr($quien, 0, 120), mb_substr($nota, 0, 300)])) {
+        return ['ok' => false, 'error' => 'No se pudo guardar el seguimiento.'];
     }
-    fclose($fh);
-    @chmod($ruta, 0640);
     return ['ok' => true];
 }
 

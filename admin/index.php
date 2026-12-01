@@ -177,7 +177,7 @@ if ($accion === 'salir') {
 $dentro = !empty($_SESSION['ok']);
 
 // Pestaña activa: documentos (por defecto), internos o solicitudes
-$vista = in_array($_GET['ver'] ?? '', ['solicitudes', 'internos', 'equipo', 'comercial'], true) ? $_GET['ver'] : 'documentos';
+$vista = in_array($_GET['ver'] ?? '', ['solicitudes', 'internos', 'equipo', 'comercial', 'registro'], true) ? $_GET['ver'] : 'documentos';
 $busca = trim((string)($_GET['q'] ?? ''));
 
 $estadoFiltro = (string)($_GET['estado'] ?? '');
@@ -187,27 +187,42 @@ if ($dentro && ($_GET['exportar'] ?? '') === '1') {
     exportar_csv(solicitudes($busca, $estadoFiltro));
 }
 
-// Equipo comercial: solo un administrador con sesión crea, desactiva o restablece usuarios.
-if (in_array($accion, ['crear_comercial', 'activar_comercial', 'clave_comercial', 'guardar_motivos'], true) && $dentro) {
+// Equipo del CRM: solo un administrador con sesión crea, desactiva, cambia de perfil o restablece usuarios.
+if (in_array($accion, ['crear_comercial', 'activar_comercial', 'clave_comercial', 'perfil_comercial', 'guardar_motivos'], true) && $dentro) {
     if (!token_valido()) {
         $aviso = 'La sesión caducó. Vuelve a intentarlo.';
     } else {
         $usuarioCom = strtolower(trim((string)($_POST['usuario'] ?? '')));
+        $perfilCom = is_string($_POST['perfil'] ?? null) ? $_POST['perfil'] : '';
+        $evento = null;   // lo que se anota si la acción sale bien: [evento, usuario, detalle]
         if ($accion === 'crear_comercial') {
-            $r = crm_crear_usuario($usuarioCom, (string)($_POST['nombre'] ?? ''), (string)($_POST['clave'] ?? ''));
+            $r = crm_crear_usuario($usuarioCom, (string)($_POST['nombre'] ?? ''), (string)($_POST['clave'] ?? ''), $perfilCom);
             $aviso = $r['ok'] ? 'Usuario «' . htmlspecialchars($usuarioCom) . '» creado. Debe cambiar la contraseña al entrar.' : $r['error'];
+            if ($r['ok']) $evento = ['admin_crear', $usuarioCom, 'perfil ' . CRM_PERFILES[$perfilCom]];
         } elseif ($accion === 'clave_comercial') {
             $r = crm_restablecer_clave($usuarioCom, (string)($_POST['clave'] ?? ''));
             $aviso = $r['ok'] ? 'Contraseña temporal fijada. La persona deberá cambiarla al entrar.' : $r['error'];
+            if ($r['ok']) $evento = ['admin_clave', $usuarioCom, ''];
         } elseif ($accion === 'activar_comercial') {
             $activar = ($_POST['activo'] ?? '') === '1';
             $r = ['ok' => crm_actualizar_usuario($usuarioCom, ['activo' => $activar])];
             $aviso = $r['ok'] ? ($activar ? 'Usuario activado.' : 'Usuario desactivado: su sesión se cierra en su próxima acción.') : 'No se pudo guardar.';
+            if ($r['ok']) $evento = [$activar ? 'admin_activar' : 'admin_desactivar', $usuarioCom, ''];
+        } elseif ($accion === 'perfil_comercial') {
+            $antes = crm_perfil(crm_usuarios()[$usuarioCom] ?? null);
+            $r = ['ok' => isset(CRM_PERFILES[$perfilCom]) && crm_actualizar_usuario($usuarioCom, ['perfil' => $perfilCom])];
+            $aviso = $r['ok'] ? 'Perfil actualizado.' : 'No se pudo cambiar el perfil.';
+            if ($r['ok']) $evento = ['admin_perfil', $usuarioCom, CRM_PERFILES[$antes] . ' → ' . CRM_PERFILES[$perfilCom]];
         } else {
             $r = crm_guardar_motivos(preg_split('/\R/', (string)($_POST['motivos'] ?? '')) ?: []);
             $aviso = $r['ok'] ? 'Motivos guardados.' : $r['error'];
+            if ($r['ok']) $evento = ['admin_motivos', '', ''];
         }
         $tipoAviso = $r['ok'] ? 'ok' : 'error';
+        // La clave del panel es una sola: queda como «admin», sin identificar a la persona
+        if ($evento && !crm_registrar_evento($evento[0], $evento[1], 'admin', $evento[2])) {
+            $aviso .= ' Pero no quedó en el registro de seguridad.'; $tipoAviso = 'error';
+        }
         $vista = 'equipo';
     }
 }
@@ -519,6 +534,7 @@ function estadoDocumento(array $doc): array {
     <a href="?ver=solicitudes" class="<?= $vista==='solicitudes'?'activa':'' ?>">Solicitudes de cotización</a>
     <a href="?ver=comercial" class="<?= $vista==='comercial'?'activa':'' ?>">Comercial (lectura)</a>
     <a href="?ver=equipo" class="<?= $vista==='equipo'?'activa':'' ?>">Equipo comercial</a>
+    <a href="?ver=registro" class="<?= $vista==='registro'?'activa':'' ?>">Registro de seguridad</a>
   </div>
 
 <?php if ($vista === 'internos'): ?>
@@ -571,6 +587,8 @@ function estadoDocumento(array $doc): array {
     (<a href="/comercial/" target="_blank" rel="noopener">asiseguros.com/comercial</a>) para llevar el
     seguimiento de las solicitudes. Defines una contraseña temporal y la persona la cambia al entrar.
     Desactivar un usuario le corta el acceso al instante.
+    <b>Comercial</b> ve las solicitudes, deja notas, cambia estados y asigna responsable.
+    <b>Operaciones</b> hace lo mismo y además corrige nombre, teléfono y correo del cliente.
   </p>
 
   <div class="tarjeta">
@@ -580,7 +598,7 @@ function estadoDocumento(array $doc): array {
     <?php else: foreach ($equipo as $usr => $d): ?>
       <div class="fila" style="align-items:center;border-bottom:1px solid var(--gray-200);padding:8px 0">
         <div style="flex:1;min-width:180px">
-          <b><?= htmlspecialchars($d['nombre']) ?></b> · <code><?= htmlspecialchars($usr) ?></code><br>
+          <b><?= htmlspecialchars($d['nombre']) ?></b> · <code><?= htmlspecialchars($usr) ?></code> · <?= CRM_PERFILES[crm_perfil($d)] ?><br>
           <small>
             <?= !empty($d['activo']) ? 'Activo' : '<b>Desactivado</b>' ?>
             <?= !empty($d['debe_cambiar']) ? ' · aún no cambia la contraseña temporal' : '' ?>
@@ -588,6 +606,15 @@ function estadoDocumento(array $doc): array {
             <?= (int)($d['bloqueo_hasta'] ?? 0) > time() ? ' · <b>bloqueado por intentos</b>' : '' ?>
           </small>
         </div>
+        <form method="post" style="display:flex;gap:6px;align-items:center">
+          <input type="hidden" name="accion" value="perfil_comercial">
+          <input type="hidden" name="csrf" value="<?= htmlspecialchars($_SESSION['csrf']) ?>">
+          <input type="hidden" name="usuario" value="<?= htmlspecialchars($usr) ?>">
+          <select name="perfil" aria-label="Perfil" style="margin:0;width:auto">
+            <?php foreach (CRM_PERFILES as $k => $v): ?><option value="<?= $k ?>" <?= crm_perfil($d) === $k ? 'selected' : '' ?>><?= $v ?></option><?php endforeach; ?>
+          </select>
+          <button class="btn btn-sec">Cambiar perfil</button>
+        </form>
         <form method="post" style="display:flex;gap:6px;align-items:center">
           <input type="hidden" name="accion" value="clave_comercial">
           <input type="hidden" name="csrf" value="<?= htmlspecialchars($_SESSION['csrf']) ?>">
@@ -616,6 +643,10 @@ function estadoDocumento(array $doc): array {
           <input type="text" name="usuario" required pattern="[a-z0-9._-]{3,30}" maxlength="30" autocomplete="off" placeholder="paola.serrato"></div>
         <div style="flex:1;min-width:150px"><label>Nombre</label>
           <input type="text" name="nombre" required maxlength="60" autocomplete="off" placeholder="Paola Serrato"></div>
+        <div style="flex:1;min-width:150px"><label>Perfil</label>
+          <select name="perfil">
+            <?php foreach (CRM_PERFILES as $k => $v): ?><option value="<?= $k ?>"><?= $v ?></option><?php endforeach; ?>
+          </select></div>
         <div style="flex:1;min-width:150px"><label>Contraseña temporal (mín. 10)</label>
           <input type="text" name="clave" required minlength="10" autocomplete="off"></div>
       </div>
@@ -632,6 +663,26 @@ function estadoDocumento(array $doc): array {
       <textarea name="motivos" rows="8" style="width:100%;padding:10px 12px;border:1px solid var(--gray-200);border-radius:8px;font-family:inherit;font-size:.9rem;margin-bottom:14px"><?= htmlspecialchars(implode("\n", crm_motivos())) ?></textarea>
       <button class="btn">Guardar motivos</button>
     </form>
+  </div>
+
+<?php elseif ($vista === 'registro'):
+      $eventos = crm_eventos(); ?>
+  <p class="intro">
+    Entradas, intentos fallidos y cambios de contraseña del equipo, y las acciones sobre sus usuarios.
+    No guarda contraseñas. Se ven los últimos 300 movimientos y, aparte, los últimos 100 intentos fallidos. Quién abrió cada solicitud está en su ficha de <b>/comercial</b>.
+  </p>
+  <div class="tarjeta">
+    <?php if (!$eventos): ?><p class="ayuda">Todavía no hay registros.</p><?php else: ?>
+    <ol class="historial">
+      <?php foreach ($eventos as $ev): ?>
+        <li><?= htmlspecialchars(date('d/m/Y H:i', strtotime((string)$ev['fecha_hora']) ?: 0)) ?> ·
+          <b><?= htmlspecialchars(CRM_EVENTOS[$ev['evento']] ?? $ev['evento']) ?></b>
+          <?php if ($ev['usuario'] !== ''): ?> · usuario <code><?= htmlspecialchars($ev['usuario']) ?></code><?php endif; ?>
+          · por <?= htmlspecialchars($ev['quien']) ?> · IP <?= htmlspecialchars($ev['ip']) ?>
+          <?php if ($ev['detalle'] !== ''): ?> · <?= htmlspecialchars($ev['detalle']) ?><?php endif; ?></li>
+      <?php endforeach; ?>
+    </ol>
+    <?php endif; ?>
   </div>
 
 <?php elseif ($vista === 'comercial'):
@@ -660,17 +711,7 @@ function estadoDocumento(array $doc): array {
   </div>
   <?php if (!$todas): ?><div class="vacio">Todavía no hay solicitudes.</div>
   <?php else: foreach ($todas as $s):
-        $linea = $notasCrm[$s['radicado']] ?? [];
-        foreach ($s['historial'] as $h) {
-            $dup = false;
-            foreach ($linea as $n) {
-                if ($n['tipo'] === 'estado' && $n['estado'] === $h['estado']
-                    && abs((strtotime($n['fecha_hora']) ?: 0) - (strtotime($h['fecha_hora']) ?: 1)) <= 5) { $dup = true; break; }
-            }
-            if (!$dup) $linea[] = ['fecha_hora' => $h['fecha_hora'], 'nombre' => $h['quien'], 'tipo' => 'estado',
-                                   'estado' => $h['estado'], 'motivo' => '', 'valor' => '', 'comentario' => $h['nota']];
-        }
-        usort($linea, fn($a, $b) => strcmp((string)$b['fecha_hora'], (string)$a['fecha_hora']));
+        $linea = crm_linea($s, $notasCrm[$s['radicado']] ?? []);
         $resp = $asigCrm[$s['radicado']] ?? ''; ?>
     <div class="sol <?= $s['sin_atender'] ? 'sol-alerta' : '' ?>">
       <div class="sol-estado">
@@ -821,6 +862,10 @@ function estadoDocumento(array $doc): array {
         <div><span>Correo:</span>
           <a href="mailto:<?= htmlspecialchars($s['email'] ?? '') ?>"><?= htmlspecialchars($s['email'] ?? '') ?></a></div>
       </div>
+      <?php if ($s['original']): ?>
+        <div class="sol-origen">Datos corregidos por Operaciones. El cliente escribió:
+          <?php foreach ($s['original'] as $k => $v): ?><b><?= CAMPOS_CORREGIBLES[$k] ?>:</b> <?= htmlspecialchars($v) ?> &nbsp;<?php endforeach; ?></div>
+      <?php endif; ?>
       <?php if (trim((string)($s['mensaje'] ?? '')) !== ''): ?>
         <div class="sol-msg"><?= nl2br(htmlspecialchars($s['mensaje'])) ?></div>
       <?php endif; ?>

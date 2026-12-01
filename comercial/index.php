@@ -4,7 +4,9 @@
  *
  * Cada persona entra con su usuario (los crea el administrador desde /admin),
  * ve las solicitudes de cotización, deja notas y cambia el estado con su
- * comentario: por qué se perdió un negocio, cómo se ganó, etc.
+ * comentario: por qué se perdió un negocio, cómo se ganó, etc. El perfil Operaciones
+ * además corrige nombre, teléfono y correo. Cada movimiento queda firmado y se anota
+ * quién abre cada solicitud.
  *
  * Seguridad: sin registro público, contraseñas solo como hash, bloqueo por usuario
  * y por IP, CSRF en cada envío, cookie de sesión HttpOnly y SameSite=Strict, y el
@@ -94,20 +96,23 @@ if ($yo && $accion === 'cambiar_clave') {
         if ($r['ok']) {
             session_regenerate_id(true);
             $_SESSION['marca'] = $r['marca'];   // esta sesión sigue; las demás se cierran
-            volver('/comercial/', 'Contraseña actualizada.');
+            volver('/comercial/', empty($r['registrado']) ? 'Contraseña actualizada, pero no quedó en el registro de seguridad. Avisa al administrador.' : 'Contraseña actualizada.',
+                empty($r['registrado']) ? 'error' : 'ok');
         }
         $aviso = $r['error']; $tipoAviso = 'error';
     }
 }
 
 $obligadoCambiar = $yo && !empty($yo['debe_cambiar']);
+$firma = $yo ? crm_firma($miUsuario, $yo) : '';
+$esOperaciones = $yo && crm_perfil($yo) === 'operaciones';
 
 if ($yo && !$obligadoCambiar && $accion === 'registrar') {
     $rad = (string)($_POST['radicado'] ?? '');
     if (!token_valido()) {
         volver('/comercial/?r=' . urlencode($rad), 'La página caducó. Vuelve a intentarlo.', 'error');
     }
-    $r = crm_registrar($rad, $miUsuario, (string)$yo['nombre'], (string)($_POST['tipo'] ?? ''),
+    $r = crm_registrar($rad, $miUsuario, $firma, (string)($_POST['tipo'] ?? ''),
         (string)($_POST['estado'] ?? ''), (string)($_POST['motivo'] ?? ''), (string)($_POST['valor'] ?? ''),
         (string)($_POST['comentario'] ?? ''));
     if ($r['ok']) volver('/comercial/?r=' . urlencode($rad), 'Guardado.');
@@ -121,8 +126,20 @@ if ($yo && !$obligadoCambiar && $accion === 'asignar') {
     if (!token_valido()) {
         volver('/comercial/?r=' . urlencode($rad), 'La página caducó. Vuelve a intentarlo.', 'error');
     }
-    $r = crm_asignar($rad, (string)($_POST['responsable'] ?? ''), $miUsuario, (string)$yo['nombre']);
+    $r = crm_asignar($rad, (string)($_POST['responsable'] ?? ''), $miUsuario, $firma);
     volver('/comercial/?r=' . urlencode($rad), $r['ok'] ? 'Responsable actualizado.' : $r['error'], $r['ok'] ? 'ok' : 'error');
+}
+
+if ($yo && !$obligadoCambiar && $accion === 'corregir') {
+    $rad = is_string($_POST['radicado'] ?? null) ? $_POST['radicado'] : '';
+    if (!token_valido()) {
+        volver('/comercial/?r=' . urlencode($rad), 'La página caducó. Vuelve a intentarlo.', 'error');
+    }
+    // El permiso se comprueba en crm_corregir, con el usuario leído del archivo
+    $vistos = [];
+    foreach (CAMPOS_CORREGIBLES as $k => $v) $vistos[$k] = $_POST['visto_' . $k] ?? null;
+    $r = crm_corregir($rad, $miUsuario, array_intersect_key($_POST, CAMPOS_CORREGIBLES), $vistos);
+    volver('/comercial/?r=' . urlencode($rad), $r['ok'] ? 'Datos corregidos. El cambio quedó en el historial.' : $r['error'], $r['ok'] ? 'ok' : 'error');
 }
 
 /* ---------------- Datos de la vista ---------------- */
@@ -132,6 +149,11 @@ if ($yo && !$obligadoCambiar) {
     if (isset($_GET['r'])) {
         foreach ($todas as $x) if (($x['radicado'] ?? '') === (string)$_GET['r']) { $s = $x; break; }
         $vista = $s ? 'ficha' : 'lista';
+        // Sin constancia de quién mira, no se muestran los datos del cliente
+        if ($s && !crm_registrar_apertura((string)$s['radicado'], $miUsuario, $firma)) {
+            $s = null; $vista = 'lista';
+            $aviso = 'No se pudo registrar la consulta, así que no se abre la ficha. Avisa al administrador.'; $tipoAviso = 'error';
+        }
     } elseif (($_GET['ver'] ?? '') === 'resumen') {
         $vista = 'resumen';
     }
@@ -150,7 +172,7 @@ if ($filtro !== 'sin_atender' && !isset(ESTADOS[$filtro])) $filtro = '';
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="robots" content="noindex, nofollow">
-<title>Modo comercial · AsiSeguros</title>
+<title>Modo <?= $esOperaciones ? 'operaciones' : 'comercial' ?> · AsiSeguros</title>
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -217,19 +239,21 @@ if ($filtro !== 'sin_atender' && !isset(ESTADOS[$filtro])) $filtro = '';
   td { padding:7px 4px; border-bottom:1px solid var(--gray-200); }
   td.n { text-align:right; font-weight:700; color:var(--primary); }
   .oculto { display:none; }
+  summary { cursor:pointer; }
+  details.tarjeta summary { font-weight:700; color:var(--primary); }
   .vacio { text-align:center; padding:30px; color:var(--gray-500); background:#fff; border:1px dashed var(--gray-200); border-radius:12px; }
 </style>
 </head>
 <body>
 <div class="barra"><div class="cont">
-  <h1>Modo comercial · AsiSeguros</h1>
+  <h1>Modo <?= $esOperaciones ? 'operaciones' : 'comercial' ?> · AsiSeguros</h1>
   <?php if ($yo): ?>
   <nav>
     <?php if (!$obligadoCambiar): ?>
       <a href="/comercial/" class="<?= $vista !== 'resumen' ? 'act' : '' ?>">Solicitudes</a>
       <a href="/comercial/?ver=resumen" class="<?= $vista === 'resumen' ? 'act' : '' ?>">Resumen</a>
     <?php endif; ?>
-    <span><?= e($yo['nombre']) ?></span>
+    <span><?= e($yo['nombre']) ?> · <?= e(CRM_PERFILES[crm_perfil($yo)]) ?></span>
     <form method="post"><input type="hidden" name="accion" value="salir"><button>Salir</button></form>
   </nav>
   <?php endif; ?>
@@ -299,18 +323,8 @@ if ($filtro !== 'sin_atender' && !isset(ESTADOS[$filtro])) $filtro = '';
 
 <?php elseif ($vista === 'ficha'):
     $notas = crm_notas()[$s['radicado']] ?? [];
-    // Cambios hechos desde /admin (no pasan por el CRM) también salen en la línea de tiempo
-    $linea = $notas;
-    foreach ($s['historial'] as $h) {
-        $dup = false;
-        foreach ($notas as $n) {
-            if ($n['tipo'] === 'estado' && $n['estado'] === $h['estado']
-                && abs((strtotime($n['fecha_hora']) ?: 0) - (strtotime($h['fecha_hora']) ?: 1)) <= 5) { $dup = true; break; }
-        }
-        if (!$dup) $linea[] = ['fecha_hora' => $h['fecha_hora'], 'nombre' => $h['quien'], 'tipo' => 'estado',
-                               'estado' => $h['estado'], 'motivo' => '', 'valor' => '', 'comentario' => $h['nota']];
-    }
-    usort($linea, fn($a, $b) => strcmp((string)$b['fecha_hora'], (string)$a['fecha_hora']));
+    $linea = crm_linea($s, $notas);
+    $aperturas = crm_aperturas((string)$s['radicado']);
     $tel = preg_replace('/\D/', '', (string)($s['telefono'] ?? '')); ?>
   <p style="margin-bottom:14px"><a href="/comercial/">← Volver a las solicitudes</a></p>
   <div class="tarjeta">
@@ -330,7 +344,29 @@ if ($filtro !== 'sin_atender' && !isset(ESTADOS[$filtro])) $filtro = '';
     </div>
     <?php if (trim((string)($s['mensaje'] ?? '')) !== ''): ?><div class="msg"><?= nl2br(e($s['mensaje'])) ?></div><?php endif; ?>
     <?php if (empty($s['detalle'])): ?><p class="meta" style="margin-top:10px">No completó el segundo paso: faltan los datos del riesgo.</p><?php endif; ?>
+    <?php if ($s['original']): ?><p class="meta" style="margin-top:10px">Datos corregidos. El cliente escribió:
+      <?php foreach ($s['original'] as $k => $v): ?><b><?= e(CAMPOS_CORREGIBLES[$k]) ?>:</b> <?= e($v) ?> &nbsp;<?php endforeach; ?></p><?php endif; ?>
   </div>
+
+  <?php if ($esOperaciones): ?>
+  <details class="tarjeta">
+    <summary>Corregir datos del cliente</summary>
+    <form method="post" style="margin-top:12px">
+      <input type="hidden" name="accion" value="corregir">
+      <?php foreach (CAMPOS_CORREGIBLES as $k => $v): ?><input type="hidden" name="visto_<?= $k ?>" value="<?= e($s[$k] ?? '') ?>"><?php endforeach; ?>
+      <input type="hidden" name="csrf" value="<?= e($_SESSION['csrf']) ?>">
+      <input type="hidden" name="radicado" value="<?= e($s['radicado']) ?>">
+      <label for="cn">Nombre</label>
+      <input id="cn" name="nombre" maxlength="200" value="<?= e($s['nombre'] ?? '') ?>">
+      <label for="ct">Teléfono</label>
+      <input id="ct" name="telefono" maxlength="40" inputmode="tel" value="<?= e($s['telefono'] ?? '') ?>">
+      <label for="ce">Correo</label>
+      <input id="ce" name="email" maxlength="160" inputmode="email" autocapitalize="none" value="<?= e($s['email'] ?? '') ?>">
+      <p class="meta" style="margin-bottom:12px">El historial guarda el valor anterior y el nuevo, con tu nombre.</p>
+      <button class="btn btn-sec">Guardar corrección</button>
+    </form>
+  </details>
+  <?php endif; ?>
 
   <form method="post" class="tarjeta" style="margin-bottom:16px">
     <h2>Responsable</h2>
@@ -342,7 +378,7 @@ if ($filtro !== 'sin_atender' && !isset(ESTADOS[$filtro])) $filtro = '';
     <select id="resp" name="responsable">
       <option value="">Sin responsable</option>
       <?php foreach ($equipo as $u => $d): if (empty($d['activo']) && $u !== $resActual) continue; ?>
-        <option value="<?= e($u) ?>" <?= $u === $resActual ? 'selected' : '' ?>><?= e($d['nombre']) ?><?= $u === $miUsuario ? ' (yo)' : '' ?></option>
+        <option value="<?= e($u) ?>" <?= $u === $resActual ? 'selected' : '' ?>><?= e($d['nombre']) ?> · <?= e(CRM_PERFILES[crm_perfil($d)]) ?><?= $u === $miUsuario ? ' (yo)' : '' ?></option>
       <?php endforeach; ?>
     </select>
     <button class="btn btn-sec">Guardar responsable</button>
@@ -406,6 +442,13 @@ if ($filtro !== 'sin_atender' && !isset(ESTADOS[$filtro])) $filtro = '';
       <?php endforeach; ?>
     </ul>
     <?php endif; ?>
+    <details style="margin-top:14px">
+      <summary class="meta">Quién abrió esta solicitud (<?= count($aperturas) ?>)</summary>
+      <ul class="linea" style="margin-top:10px">
+        <?php foreach ($aperturas as $ap): ?><li><div class="quien"><?= e(fecha((string)$ap['fecha_hora'])) ?> · <?= e($ap['quien']) ?></div></li><?php endforeach; ?>
+      </ul>
+      <p class="meta" style="margin-top:6px">Las aperturas de la misma persona en la misma hora cuentan una vez.</p>
+    </details>
   </div>
   <script>
     (function () {

@@ -6,6 +6,7 @@
  *   comercial-usuarios.json  usuarios y hashes (nunca la contraseña)
  *   comercial-motivos.json   lista editable de motivos de pérdida
  *   crm-notas.csv            notas y cambios de estado; solo se agrega, no se edita
+ * Los perfiles, el registro de seguridad y las correcciones están en crm-registro.php.
  *
  * Cada cambio de estado también se registra en seguimiento.csv (registrar_estado),
  * para que el panel de administración y el reporte diario vean lo mismo.
@@ -16,6 +17,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/solicitudes.php';
+require_once __DIR__ . '/crm-registro.php';
 
 const CRM_MAX_FALLOS = 5;
 const CRM_BLOQUEO_SEG = 900;      // 15 minutos
@@ -92,8 +94,9 @@ function crm_limpiar_texto(string $t, int $max): string
     return mb_substr(trim(str_replace(["\r", "\n", "\0"], ' ', $t)), 0, $max);
 }
 
-function crm_crear_usuario(string $usuario, string $nombre, string $clave): array
+function crm_crear_usuario(string $usuario, string $nombre, string $clave, string $perfil = 'comercial'): array
 {
+    if (!isset(CRM_PERFILES[$perfil])) return ['ok' => false, 'error' => 'Elige un perfil válido.'];
     $usuario = strtolower(trim($usuario));
     $nombre = crm_limpiar_texto($nombre, 60);
     if (str_contains($clave, "\0")) return ['ok' => false, 'error' => 'La contraseña tiene caracteres no válidos.'];
@@ -101,7 +104,7 @@ function crm_crear_usuario(string $usuario, string $nombre, string $clave): arra
     if (mb_strlen($nombre) < 2)        return ['ok' => false, 'error' => 'Escribe el nombre de la persona.'];
     if (mb_strlen($clave) < CRM_CLAVE_MIN) return ['ok' => false, 'error' => 'La contraseña temporal debe tener al menos ' . CRM_CLAVE_MIN . ' caracteres.'];
     $nuevo = [
-        'nombre' => $nombre, 'hash' => password_hash($clave, PASSWORD_DEFAULT),
+        'nombre' => $nombre, 'perfil' => $perfil, 'hash' => password_hash($clave, PASSWORD_DEFAULT),
         'activo' => true, 'debe_cambiar' => true, 'fallos' => 0, 'bloqueo_hasta' => 0,
         'creado' => date('c'),
     ];
@@ -144,11 +147,16 @@ function crm_cambiar_clave(string $usuario, string $actual, string $nueva): arra
     $r = crm_reservar_intento($usuario);
     if ($r['estado'] === 'sin-contador') return ['ok' => false, 'error' => 'No se puede cambiar la contraseña en este momento. Inténtalo de nuevo en unos minutos.'];
     if ($r['estado'] === 'ip') return ['ok' => false, 'error' => 'Demasiados intentos. Espera unos minutos.'];
+    $quien = $r['usuario'] ? crm_firma($usuario, $r['usuario']) : '';
     if ($r['estado'] !== 'seguir') {
+        crm_registrar_evento('clave_fallida', $usuario, $quien, 'cuenta bloqueada');
         return ['ok' => false, 'error' => 'Demasiados intentos. Espera ' . (int)(CRM_BLOQUEO_SEG / 60) . ' minutos o pide al administrador una contraseña temporal.'];
     }
     $u = $r['usuario'];
-    if (!$u || !password_verify($actual, (string)$u['hash'])) return ['ok' => false, 'error' => 'La contraseña actual no es correcta.'];
+    if (!$u || !password_verify($actual, (string)$u['hash'])) {
+        crm_registrar_evento('clave_fallida', $usuario, $quien);
+        return ['ok' => false, 'error' => 'La contraseña actual no es correcta.'];
+    }
     $cambios = ['hash' => password_hash($nueva, PASSWORD_DEFAULT), 'debe_cambiar' => false, 'fallos' => 0, 'bloqueo_hasta' => 0];
     $sinGuardar = ['ok' => false, 'error' => 'No se pudo guardar.'];
     $res = crm_con_candado(function () use ($usuario, $u, $cambios, $sinGuardar) {
@@ -158,7 +166,10 @@ function crm_cambiar_clave(string $usuario, string $actual, string $nueva): arra
         $todos[$usuario] = array_merge($todos[$usuario], $cambios);
         return crm_guardar_usuarios($todos) ? ['ok' => true, 'marca' => crm_marca($cambios['hash'])] : $sinGuardar;
     }, $sinGuardar);
-    if ($res['ok']) crm_devolver_intento_ip();   // fuera del candado: la función toma el suyo
+    if ($res['ok']) {
+        crm_devolver_intento_ip();   // fuera del candado: la función toma el suyo
+        $res['registrado'] = crm_registrar_evento('clave_cambiada', $usuario, $quien);
+    }
     return $res;
 }
 
@@ -276,10 +287,18 @@ function crm_autenticar(string $usuario, string $clave): array
     }
 
     if (!$u || empty($u['activo']) || !$bien) {
+        // Lo que se escribió solo se anota si es un usuario que existe: ahí a veces se teclea la contraseña
+        $existe = $r['usuario'] ?? null;
+        crm_registrar_evento($r['estado'] === 'cuenta' ? 'entrada_bloqueada' : 'entrada_fallida',
+            $existe ? $usuario : '', $existe ? crm_firma($usuario, $existe) : '(usuario que no existe)',
+            $u && empty($u['activo']) ? 'usuario desactivado' : '');
         return ['ok' => false, 'error' => 'Usuario o contraseña incorrectos. Tras varios fallos hay que esperar '
             . (int)(CRM_BLOQUEO_SEG / 60) . ' minutos o pedir al administrador una contraseña temporal.'];
     }
     crm_limpiar_intentos($usuario);
+    if (!crm_registrar_evento('entrada', $usuario, crm_firma($usuario, $u))) {
+        return ['ok' => false, 'error' => 'No se puede iniciar sesión en este momento. Inténtalo de nuevo en unos minutos.'];
+    }
     return ['ok' => true, 'usuario' => $usuario, 'marca' => crm_marca((string)$u['hash'])];
 }
 
@@ -357,27 +376,17 @@ function crm_registrar(string $radicado, string $usuario, string $nombre, string
         if (!$r['ok']) return $r;
     }
 
-    return crm_agregar_fila([$radicado, date('c'), $usuario, mb_substr($nombre, 0, 60), $tipo, $estado, $motivo, $valorNum, $comentario]);
+    $g = crm_agregar_fila([$radicado, date('c'), $usuario, mb_substr($nombre, 0, 120), $tipo, $estado, $motivo, $valorNum, $comentario]);
+    if (!$g['ok'] && $tipo === 'estado') {
+        return ['ok' => false, 'error' => 'El estado sí cambió, pero el comentario, el motivo y el valor no quedaron en el historial. No repitas el cambio; avisa al administrador.'];
+    }
+    return $g;
 }
 
 function crm_agregar_fila(array $fila): array
 {
-    $ruta = crm_archivo_notas();
-    $nuevo = !is_file($ruta);
-    $fh = @fopen($ruta, 'a');
-    if ($fh === false) return ['ok' => false, 'error' => 'No se pudo guardar la nota.'];
-    if (flock($fh, LOCK_EX)) {
-        if ($nuevo) {
-            fwrite($fh, "\xEF\xBB\xBF");
-            fputcsv($fh, CRM_COLUMNAS, ',', '"', '\\');
-        }
-        fputcsv($fh, $fila, ',', '"', '\\');
-        fflush($fh);
-        flock($fh, LOCK_UN);
-    }
-    fclose($fh);
-    @chmod($ruta, 0640);
-    return ['ok' => true];
+    return anexar_csv(crm_archivo_notas(), CRM_COLUMNAS, $fila)
+        ? ['ok' => true] : ['ok' => false, 'error' => 'No se pudo guardar la nota en el historial.'];
 }
 
 /* ---------------- Asignación de responsable ---------------- */
@@ -407,25 +416,15 @@ function crm_asignar(string $radicado, string $responsable, string $porUsuario, 
     if (!$existe) return ['ok' => false, 'error' => 'No existe una solicitud con ese radicado.'];
     if ((crm_asignaciones()[$radicado] ?? '') === $responsable) return ['ok' => true];
 
-    $ruta = crm_archivo_asignaciones();
-    $nuevo = !is_file($ruta);
-    $fh = @fopen($ruta, 'a');
-    if ($fh === false) return ['ok' => false, 'error' => 'No se pudo guardar la asignación.'];
-    if (flock($fh, LOCK_EX)) {
-        if ($nuevo) {
-            fwrite($fh, "\xEF\xBB\xBF");
-            fputcsv($fh, ['radicado', 'fecha_hora', 'por', 'responsable'], ',', '"', '\\');
-        }
-        fputcsv($fh, [$radicado, date('c'), $porUsuario, $responsable], ',', '"', '\\');
-        fflush($fh);
-        flock($fh, LOCK_UN);
+    if (!anexar_csv(crm_archivo_asignaciones(), ['radicado', 'fecha_hora', 'por', 'responsable'],
+            [$radicado, date('c'), $porUsuario, $responsable])) {
+        return ['ok' => false, 'error' => 'No se pudo guardar la asignación.'];
     }
-    fclose($fh);
-    @chmod($ruta, 0640);
 
     $texto = $responsable === '' ? 'Dejó la solicitud sin responsable.'
-        : ($responsable === $porUsuario ? 'Tomó la solicitud.' : 'Asignó la solicitud a ' . $equipo[$responsable]['nombre'] . '.');
-    return crm_agregar_fila([$radicado, date('c'), $porUsuario, mb_substr($porNombre, 0, 60), 'nota', '', '', '', $texto]);
+        : ($responsable === $porUsuario ? 'Tomó la solicitud.' : 'Asignó la solicitud a ' . $equipo[$responsable]['nombre'] . ' (' . $responsable . ').');
+    $r = crm_agregar_fila([$radicado, date('c'), $porUsuario, mb_substr($porNombre, 0, 120), 'nota', '', '', '', $texto]);
+    return $r['ok'] ? $r : ['ok' => false, 'error' => 'El responsable cambió, pero no quedó en el historial de la solicitud. Avisa al administrador.'];
 }
 
 /** Cifras del embudo: estados, cierre, motivos de pérdida y valor ganado. */

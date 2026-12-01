@@ -6,6 +6,9 @@
  * prueba de la autorización de tratamiento, y detalles.csv, con las respuestas
  * del segundo formulario. Se enlazan por radicado.
  *
+ * Las correcciones de datos del CRM se aplican al leer; lo que escribió el titular
+ * queda en 'original'.
+ *
  * Aquí solo se leen. Nada de este archivo modifica ni borra registros: son la
  * constancia que exige la Ley 1581 de 2012.
  */
@@ -20,6 +23,11 @@ function dir_datos(): string
     if (is_dir($fuera)) return $fuera;
     return dirname(__DIR__, 2) . '/datos';
 }
+
+/** Datos del cliente que el perfil Operaciones puede corregir desde el CRM. */
+const CAMPOS_CORREGIBLES = ['nombre' => 'Nombre', 'telefono' => 'Teléfono', 'email' => 'Correo'];
+
+function archivo_correcciones(): string { return dir_datos() . '/crm-correcciones.csv'; }
 
 /** Lee un CSV con cabecera y devuelve filas asociativas. */
 function leer_csv(string $ruta): array
@@ -65,7 +73,18 @@ function solicitudes(string $busca = '', string $estado = ''): array
         if ($r !== '') $proc[$r] = $p;
     }
 
+    $corr = [];
+    foreach (leer_csv(archivo_correcciones()) as $c) {
+        if (($c['radicado'] ?? '') !== '' && isset(CAMPOS_CORREGIBLES[$c['campo'] ?? ''])) $corr[$c['radicado']][] = $c;
+    }
+
     foreach ($sol as &$s) {
+        $s['correcciones'] = $corr[$s['radicado'] ?? ''] ?? [];
+        $s['original'] = [];
+        foreach ($s['correcciones'] as $c) {
+            $s['original'][$c['campo']] ??= (string)($s[$c['campo']] ?? '');
+            $s[$c['campo']] = $c['despues'];
+        }
         $s['detalle'] = $det[$s['radicado'] ?? ''] ?? [];
         $s['procedencia'] = $proc[$s['radicado'] ?? ''] ?? [];
         $s['canal'] = canal($s['procedencia']);
@@ -85,6 +104,9 @@ function solicitudes(string $busca = '', string $estado = ''): array
         $sol = array_values(array_filter($sol, function ($s) use ($q) {
             foreach (['radicado','nombre','telefono','email','tipo_seguro','mensaje'] as $c) {
                 if (str_contains(mb_strtolower((string)($s[$c] ?? '')), $q)) return true;
+            }
+            foreach ($s['original'] as $v) {   // lo que escribió el cliente también se encuentra
+                if (str_contains(mb_strtolower($v), $q)) return true;
             }
             return false;
         }));
@@ -166,7 +188,8 @@ function csv_solicitudes(array $sol): string
         ['Radicado','Fecha','Nombre','Teléfono','Correo','Producto','Mensaje',
          'Estado','Último cambio de estado','Atendió','Nota del seguimiento','Horas desde la llegada',
          'Autoriza','Versión autorización','Texto de la autorización',
-         'Paso 2','Canal','Fuente (utm)','Medio (utm)','Campaña (utm)','Página de llegada','Sitio de origen'],
+         'Paso 2','Canal','Fuente (utm)','Medio (utm)','Campaña (utm)','Página de llegada','Sitio de origen',
+         'Nombre original','Teléfono original','Correo original'],
         array_map(fn($k) => celda_segura(ucfirst(str_replace('_',' ',$k))), $claves)
     ), ',', '"', '');
 
@@ -183,6 +206,7 @@ function csv_solicitudes(array $sol): string
             $s['canal'] ?? '', $s['procedencia']['fuente'] ?? '', $s['procedencia']['medio'] ?? '',
             $s['procedencia']['campana'] ?? '', $s['procedencia']['pagina_llegada'] ?? '',
             $s['procedencia']['sitio_referente'] ?? '',
+            $s['original']['nombre'] ?? '', $s['original']['telefono'] ?? '', $s['original']['email'] ?? '',
         ];
         foreach ($claves as $k) $fila[] = $s['detalle'][$k] ?? '';
         // Sin carácter de escape: Excel solo entiende las comillas duplicadas.
