@@ -58,7 +58,7 @@ function construir_pagina(string $titulo, string $metaDescripcion, string $conte
 
   <link rel="preload" href="assets/fonts/montserrat-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/iconos.css?v=2">
-  <link rel="stylesheet" href="css/styles.css?v=4">
+  <link rel="stylesheet" href="css/styles.css?v=13">
   <style>
     .legal-page { padding: 60px 0 80px; }
     .legal-page .container { max-width: 860px; }
@@ -104,6 +104,7 @@ function construir_pagina(string $titulo, string $metaDescripcion, string $conte
           <li><a href="cotizar.html#contacto">Contacto</a></li>
         </ul>
       </nav>
+      <button type="button" class="menu-toggle" id="menuToggle" aria-label="Abrir menú" aria-expanded="false"><span></span><span></span><span></span></button>
     </div>
   </header>
 
@@ -130,6 +131,7 @@ function construir_pagina(string $titulo, string $metaDescripcion, string $conte
     </div>
   </footer>
 
+  <script src="js/main.js?v=14"></script>
   <script src="js/cookies.js?v=1"></script>
   <script src="js/conversiones.js?v=3"></script>
 </body>
