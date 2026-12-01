@@ -327,7 +327,7 @@ document.addEventListener('DOMContentLoaded', () => {
     'Responsabilidad Civil Extracontractual': 'empresarial'
   };
 
-  function construirPaso2(clave, radicado, tipo) {
+  function construirPaso2(clave, radicado, tipo, firma) {
     const q = CUESTIONARIOS[clave];
     if (!q) return null;
 
@@ -400,7 +400,7 @@ document.addEventListener('DOMContentLoaded', () => {
       try {
         const r = await fetch('api/cotizacion.php', {
           method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ accion: 'detalle', radicado: radicado, tipo_seguro: tipo, respuestas: respuestas })
+          body: JSON.stringify({ accion: 'detalle', radicado: radicado, firma: firma, respuestas: respuestas })
         });
         const res = await r.json().catch(() => ({}));
         if (r.ok && res.ok) avisarSolicitud(2, tipo);
@@ -620,6 +620,29 @@ document.addEventListener('DOMContentLoaded', () => {
       aviso.scrollIntoView({ behavior: 'smooth', block: 'center' });
     };
 
+    // Captcha: el servidor dice si está activo y con qué clave pública. Si no
+    // lo está, no se carga nada de terceros.
+    let captchaId = null;
+    const prepararCaptcha = async () => {
+      try {
+        const r = await fetch(contactForm.getAttribute('action'), { cache: 'no-store' });
+        const sitekey = (await r.json()).captcha;
+        if (!sitekey) return;
+        const caja = document.createElement('div');
+        caja.className = 'form-group';
+        const boton = contactForm.querySelector('button[type="submit"]');
+        boton.parentElement.insertBefore(caja, boton);
+        window.asiCaptchaListo = () => {
+          captchaId = window.turnstile.render(caja, { sitekey: sitekey, language: 'es' });
+        };
+        const s = document.createElement('script');
+        s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=asiCaptchaListo';
+        s.async = true;
+        document.head.appendChild(s);
+      } catch (err) { /* sin respuesta: el servidor decide al enviar */ }
+    };
+    prepararCaptcha();
+
     contactForm.addEventListener('submit', async (e) => {
       e.preventDefault();
 
@@ -687,7 +710,7 @@ document.addEventListener('DOMContentLoaded', () => {
           // opcional y no condiciona la autorización.
           const opcion = selPoliza && selPoliza.selectedOptions[0];
           const clave = (opcion && opcion.dataset.cuestionario) || CUESTIONARIO_POR_TIPO[datos.tipo_seguro];
-          const paso2 = clave ? construirPaso2(clave, res.radicado, datos.tipo_seguro) : null;
+          const paso2 = clave ? construirPaso2(clave, res.radicado, datos.tipo_seguro, res.firma) : null;
 
           if (paso2) {
             if (aviso) aviso.className = 'form-aviso';
@@ -713,6 +736,8 @@ document.addEventListener('DOMContentLoaded', () => {
       } finally {
         btn.disabled = false;
         btn.innerHTML = textoBtn;
+        // Cada respuesta del captcha sirve una sola vez.
+        if (captchaId !== null) window.turnstile.reset(captchaId);
       }
     });
   }

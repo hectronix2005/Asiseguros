@@ -298,13 +298,16 @@ function enviar_acuse(array $s): bool
 
     $fechaLegible = $fecha !== '' ? date('d/m/Y \a \l\a\s H:i', strtotime($fecha)) : '';
     $nombreCorto  = trim(explode(' ', trim($nom))[0] ?: $nom);
+    // El acuse llega a la dirección que escriba cualquiera: sin enlaces en el saludo.
+    if (preg_match('~/|\p{L}{2,}\.\p{L}{2,}~u', $nombreCorto)) $nombreCorto = '';
+    $saludo = $nombreCorto === '' ? 'Hola' : "Hola {$nombreCorto}";
 
     $asis = es_asistencia($tipo);
     $finalidad = $asis ? 'contactarte con información sobre planes de asistencia.'
                        : 'contactarte para cotizar y asesorarte en seguros.';
 
     /* ---------- texto plano ---------- */
-    $plano = "Hola {$nombreCorto},\n\n"
+    $plano = "{$saludo},\n\n"
            . ($asis ? "Recibimos tu solicitud sobre asistencias y un asesor se comunicará contigo.\n\n"
                     : "Recibimos tu solicitud de cotización y un asesor se comunicará contigo.\n\n")
            . "Radicado: {$rad}\n"
@@ -340,7 +343,7 @@ function enviar_acuse(array $s): bool
 
     . '<tr><td style="padding:24px 28px 0">'
     . '<p style="margin:0 0 14px;font-size:15px;color:#334155;line-height:1.65">'
-    . 'Hola ' . esc($nombreCorto) . ', gracias por escribirnos. Un asesor se comunicará contigo '
+    . esc($saludo) . ', gracias por escribirnos. Un asesor se comunicará contigo '
     . ($asis ? 'sobre <strong>' : 'para darte la cotización de <strong>') . esc($tipo) . '</strong>.</p>'
     . '<p style="margin:0;font-size:14px;color:#64748b;line-height:1.65">'
     . 'Guarda este radicado por si necesitas hacer seguimiento.</p>'

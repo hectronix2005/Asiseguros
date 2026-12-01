@@ -129,7 +129,7 @@ cp -f assets/docs/portafolio-asiseguros-2026.pdf "$DESTINO/assets/docs/"
 
 # Formulario y correos
 mkdir -p "$DESTINO/api"
-cp -f api/.htaccess api/correo.php api/cotizacion.php "$DESTINO/api/"
+cp -f api/.htaccess api/correo.php api/proteccion.php api/cotizacion.php "$DESTINO/api/"
 
 # Anexos del manual de datos personales: son de uso interno y no se publican
 # (área jurídica, 28-sep-2026). Si la página sigue en el servidor se aparta a

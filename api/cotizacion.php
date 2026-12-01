@@ -24,9 +24,12 @@ error_reporting(E_ALL);
 date_default_timezone_set('America/Bogota');
 
 require_once __DIR__ . '/correo.php';
+require_once __DIR__ . '/proteccion.php';
 
-const LIMITE_POR_HORA   = 20;   // por IP
-const VERSION_ESPERADA  = '2026-08-19';
+const LIMITE_POR_HORA    = 20;     // solicitudes por IP; el paso 2 se cuenta aparte
+const ACUSES_POR_CORREO  = 3;      // acuses al día a una misma dirección
+const ACUSES_POR_HORA    = 60;     // tope de acuses de todo el sitio
+const TAMANO_MAXIMO      = 32768;  // bytes de una petición
 
 /**
  * Dónde se guardan los registros.
@@ -59,17 +62,39 @@ function responder(int $codigo, array $cuerpo): void {
     exit;
 }
 
-if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
+$metodo = $_SERVER['REQUEST_METHOD'] ?? '';
+
+// La única consulta posible: si hay que mostrar captcha, y con qué clave pública.
+if ($metodo === 'GET') {
+    header('Cache-Control: no-store');
+    responder(200, ['ok' => true, 'captcha' => config_captcha()['sitekey'] ?? null]);
+}
+if ($metodo !== 'POST') {
     responder(405, ['ok' => false, 'error' => 'Método no permitido.']);
+}
+if (!origen_permitido()) {
+    responder(403, ['ok' => false, 'error' => 'Envío no permitido. Usa el formulario de www.asiseguros.com.']);
 }
 
 // Acepta JSON o formulario clásico, para que funcione con y sin JavaScript.
-$crudo = file_get_contents('php://input');
-$datos = [];
+$crudo = (string)file_get_contents('php://input', false, null, 0, TAMANO_MAXIMO + 1);
+if (strlen($crudo) > TAMANO_MAXIMO || (int)($_SERVER['CONTENT_LENGTH'] ?? 0) > TAMANO_MAXIMO) {
+    responder(413, ['ok' => false, 'error' => 'El envío es demasiado grande.']);
+}
 if ($crudo !== '' && str_contains($_SERVER['CONTENT_TYPE'] ?? '', 'json')) {
-    $datos = json_decode($crudo, true) ?: [];
+    $datos = json_decode($crudo, true, 8);
+    if (!is_array($datos)) {
+        responder(400, ['ok' => false, 'error' => 'No se pudo leer el envío.']);
+    }
 } else {
     $datos = $_POST;
+}
+
+// El límite va antes que todo lo demás y cuenta también los envíos rechazados.
+$ip = ip_cliente();
+$esDetalle = ($datos['accion'] ?? '') === 'detalle';
+if (!dentro_del_limite(($esDetalle ? 'detalle|' : 'solicitud|') . clave_ip($ip), LIMITE_POR_HORA)) {
+    responder(429, ['ok' => false, 'error' => 'Demasiados envíos. Intenta de nuevo más tarde.']);
 }
 
 /** Recupera del registro los datos del paso 1 para un radicado. */
@@ -90,10 +115,18 @@ function leer_solicitud(string $radicado): array {
     return $encontrado ?: [];
 }
 
+/** Dato opcional: se recorta, y lo que no sea texto se ignora. */
 function campo(array $d, string $k, int $max = 300): string {
-    $v = trim((string)($d[$k] ?? ''));
-    $v = str_replace(["\r", "\0"], '', $v);
-    return mb_substr($v, 0, $max);
+    return mb_substr(texto_limpio($d[$k] ?? '') ?? '', 0, $max);
+}
+
+/** Si el radicado ya completó el paso 2. */
+function tiene_detalle($fh, string $radicado): bool {
+    rewind($fh);
+    while (($f = fgetcsv($fh, 0, ',', '"', '\\')) !== false) {
+        if (($f[0] ?? '') === $radicado) return true;
+    }
+    return false;
 }
 
 /* ------------------------------------------------------------------
@@ -103,38 +136,49 @@ function campo(array $d, string $k, int $max = 300): string {
    Se guarda aparte, referenciado por radicado, para no alterar la estructura
    del registro de autorizaciones, que es la prueba legal.
    ------------------------------------------------------------------ */
-if (($datos['accion'] ?? '') === 'detalle') {
-    $radicado = campo($datos, 'radicado', 20);
-    $tipo     = campo($datos, 'tipo_seguro', 120);
+if ($esDetalle) {
+    $radicado   = campo($datos, 'radicado', 20);
     $respuestas = $datos['respuestas'] ?? [];
 
-    if ($radicado === '' || !is_array($respuestas) || !$respuestas) {
+    // Solo puede completar un radicado quien lo acaba de registrar.
+    if (preg_match('/^[0-9A-F]{8}$/', $radicado) !== 1
+        || !firma_valida($radicado, campo($datos, 'firma', 90))) {
+        responder(403, ['ok' => false, 'error' => 'No se pudo validar el complemento.']);
+    }
+    $solicitud = leer_solicitud($radicado);
+    if (!$solicitud) {
+        responder(404, ['ok' => false, 'error' => 'No se encontró la solicitud.']);
+    }
+    if (!is_array($respuestas) || !$respuestas || count($respuestas) > 20) {
         responder(422, ['ok' => false, 'error' => 'Faltan datos del complemento.']);
     }
-
-    $dir = directorioDatos();
-    $archivo = $dir . '/detalles.csv';
-    $nuevo = !is_file($archivo);
-
     $limpias = [];
     foreach ($respuestas as $k => $v) {
-        $k = mb_substr(preg_replace('/[^a-zA-Z0-9_]/', '', (string)$k), 0, 60);
-        $limpias[$k] = mb_substr(trim((string)$v), 0, 500);
+        $v = texto_limpio($v, true);
+        if (preg_match('/^[a-z0-9_]{1,40}$/', (string)$k) !== 1 || $v === null) {
+            responder(422, ['ok' => false, 'error' => 'Hay datos del complemento que no son válidos.']);
+        }
+        $limpias[$k] = mb_substr($v, 0, 500);
     }
+    // El producto es el que quedó registrado, no el que diga este envío.
+    $tipo = (string)($solicitud['tipo_seguro'] ?? '');
 
-    $fh = @fopen($archivo, 'a');
-    if ($fh === false) {
+    $archivo = DIR_DATOS . '/detalles.csv';
+    $fh = @fopen($archivo, 'a+');
+    if ($fh === false || !flock($fh, LOCK_EX)) {
         responder(500, ['ok' => false, 'error' => 'No se pudo guardar el detalle.']);
     }
-    if (flock($fh, LOCK_EX)) {
-        if ($nuevo) {
-            fwrite($fh, "\xEF\xBB\xBF");
-            fputcsv($fh, ['radicado','fecha_hora','tipo_seguro','respuestas'], ',', '"', '\\');
-        }
-        fputcsv($fh, [$radicado, date('c'), $tipo,
-                      json_encode($limpias, JSON_UNESCAPED_UNICODE)], ',', '"', '\\');
-        fflush($fh); flock($fh, LOCK_UN);
+    if (tiene_detalle($fh, $radicado)) {
+        responder(409, ['ok' => false, 'error' => 'Ya habíamos recibido esos datos.']);
     }
+    if ((fstat($fh)['size'] ?? 0) === 0) {
+        fwrite($fh, "\xEF\xBB\xBF");
+        fputcsv($fh, ['radicado','fecha_hora','tipo_seguro','respuestas'], ',', '"', '\\');
+    }
+    fputcsv($fh, [$radicado, date('c'), $tipo,
+                  json_encode($limpias, JSON_UNESCAPED_UNICODE)], ',', '"', '\\');
+    fflush($fh);
+    flock($fh, LOCK_UN);
     fclose($fh);
     @chmod($archivo, 0640);
 
@@ -142,7 +186,7 @@ if (($datos['accion'] ?? '') === 'detalle') {
     // tiene en un único correo el contacto y los datos del riesgo, sin tener
     // que buscar el aviso anterior.
     $base = ['radicado' => $radicado, 'tipo_seguro' => $tipo, 'fecha_hora' => date('c')];
-    foreach (leer_solicitud($radicado) as $k => $v) {
+    foreach ($solicitud as $k => $v) {
         if (($base[$k] ?? '') === '') $base[$k] = $v;
     }
     enviar_aviso(destino_principal(), $base, $limpias);
@@ -155,23 +199,41 @@ if (campo($datos, 'empresa_web') !== '') {
     responder(200, ['ok' => true, 'radicado' => 'n/a']);
 }
 
-$nombre      = campo($datos, 'nombre', 120);
-$telefono    = campo($datos, 'telefono', 40);
-$email       = campo($datos, 'email', 160);
-$tipoSeguro  = campo($datos, 'tipo_seguro', 120);
-$mensaje     = campo($datos, 'mensaje', 2000);
-$autoriza    = in_array((string)($datos['autorizacion_datos'] ?? ''), ['1','on','true','si','sí'], true);
-$textoAut    = campo($datos, 'autorizacion_texto', 1200);
+$captcha = config_captcha();
+if ($captcha !== null
+    && !captcha_valido(campo($datos, 'cf-turnstile-response', 2049), $captcha['secreto'], $ip)) {
+    responder(422, [
+        'ok' => false,
+        'error' => 'No pudimos comprobar que eres una persona. Recarga la página e inténtalo de nuevo.',
+        'campos' => ['captcha'],
+    ]);
+}
+
+$nombre      = texto_limpio($datos['nombre'] ?? '');
+$telefono    = texto_limpio($datos['telefono'] ?? '');
+$email       = texto_limpio($datos['email'] ?? '');
+$tipoSeguro  = texto_limpio($datos['tipo_seguro'] ?? '');
+$mensaje     = texto_limpio($datos['mensaje'] ?? '', true);
+$autoriza    = in_array($datos['autorizacion_datos'] ?? '', ['1','on','true','si','sí'], true);
 $versionAut  = campo($datos, 'autorizacion_version', 40);
+$textoVisto  = campo($datos, 'autorizacion_texto', 1200);
 
 $errores = [];
-if ($nombre === '')                                    $errores[] = 'nombre';
-if ($telefono === '')                                  $errores[] = 'telefono';
-if (!filter_var($email, FILTER_VALIDATE_EMAIL))        $errores[] = 'email';
-if ($tipoSeguro === '')                                $errores[] = 'tipo_seguro';
+if ($nombre === null || !nombre_valido($nombre))          $errores[] = 'nombre';
+if ($telefono === null || !telefono_valido($telefono))    $errores[] = 'telefono';
+if ($email === null || !correo_valido($email))            $errores[] = 'email';
+if ($tipoSeguro === null || $tipoSeguro === '')           $errores[] = 'tipo_seguro';
+if ($mensaje === null)                                    $errores[] = 'mensaje';
 if ($errores) {
-    responder(422, ['ok' => false, 'error' => 'Faltan datos obligatorios.', 'campos' => $errores]);
+    $rotulos = ['nombre' => 'nombre', 'telefono' => 'teléfono', 'email' => 'correo',
+                'tipo_seguro' => 'producto', 'mensaje' => 'mensaje'];
+    responder(422, [
+        'ok' => false,
+        'error' => 'Revisa estos datos: ' . implode(', ', array_map(fn($c) => $rotulos[$c], $errores)) . '.',
+        'campos' => $errores,
+    ]);
 }
+$mensaje = mb_substr($mensaje, 0, 2000);
 
 // Sin autorización no se recolecta. Es el punto central de todo esto.
 if (!$autoriza) {
@@ -181,23 +243,15 @@ if (!$autoriza) {
         'campos' => ['autorizacion_datos'],
     ]);
 }
-if ($textoAut === '') {
-    responder(422, ['ok' => false, 'error' => 'No se recibió el texto de la autorización.']);
+// La prueba es el texto del servidor, y solo vale si coincide con el que se vio.
+$aut = AUTORIZACIONES[$versionAut] ?? null;
+if ($aut === null || !mismo_texto($textoVisto, $aut['texto'])) {
+    responder(422, ['ok' => false, 'error' => 'No pudimos confirmar la autorización. Recarga la página, desactiva el traductor del navegador si lo usas e inténtalo de nuevo.']);
 }
-
-$ip = $_SERVER['HTTP_X_FORWARDED_FOR'] ?? $_SERVER['REMOTE_ADDR'] ?? '';
-$ip = trim(explode(',', (string)$ip)[0]);
-
-// Límite de envíos por IP y hora.
-$marcas = DIR_DATOS . '/.tasa-' . md5($ip) . '.txt';
-$ahora  = time();
-$previas = is_file($marcas) ? array_filter(array_map('intval', file($marcas))) : [];
-$previas = array_values(array_filter($previas, fn($t) => $t > $ahora - 3600));
-if (count($previas) >= LIMITE_POR_HORA) {
-    responder(429, ['ok' => false, 'error' => 'Demasiados envíos. Intenta de nuevo más tarde.']);
+$textoAut = $aut['texto'];
+if (!producto_valido($tipoSeguro, $aut['pagina'])) {
+    responder(422, ['ok' => false, 'error' => 'Elige un producto de la lista.', 'campos' => ['tipo_seguro']]);
 }
-$previas[] = $ahora;
-@file_put_contents($marcas, implode("\n", $previas));
 
 // ---- Registro de la autorización -------------------------------------------
 $radicado = strtoupper(substr(bin2hex(random_bytes(4)), 0, 8));
@@ -212,11 +266,11 @@ $fila = [
     $tipoSeguro,
     $mensaje,
     'SI',                       // autorización otorgada
-    $versionAut !== '' ? $versionAut : VERSION_ESPERADA,
+    $versionAut,
     $textoAut,                  // texto íntegro que se le mostró al titular
     $ip,
-    mb_substr((string)($_SERVER['HTTP_USER_AGENT'] ?? ''), 0, 300),
-    mb_substr((string)($_SERVER['HTTP_REFERER'] ?? ''), 0, 300),
+    campo($_SERVER, 'HTTP_USER_AGENT', 300),
+    campo($_SERVER, 'HTTP_REFERER', 300),
 ];
 
 $nuevo = !is_file(ARCHIVO_REGISTRO);
@@ -284,16 +338,23 @@ $datosAviso = [
     'tipo_seguro'          => $tipoSeguro,
     'mensaje'              => $mensaje,
     'texto_autorizacion'   => $textoAut,
-    'version_autorizacion' => $versionAut !== '' ? $versionAut : VERSION_ESPERADA,
+    'version_autorizacion' => $versionAut,
 ];
 enviar_aviso(destino_principal(), $datosAviso);
 
 // Acuse al titular. Va después del registro y del aviso interno: si fallara el
 // envío, la solicitud y su autorización ya están guardadas.
-enviar_acuse($datosAviso);
+// Con tope: nadie debe poder usar el formulario para llenar el buzón de otro.
+if (dentro_del_limite('acuse|' . mb_strtolower($email), ACUSES_POR_CORREO, 86400)
+    && dentro_del_limite('acuses', ACUSES_POR_HORA)) {
+    enviar_acuse($datosAviso);
+} else {
+    error_log('AsiSeguros: acuse omitido por el tope de envíos, radicado ' . $radicado);
+}
 
 responder(200, [
     'ok' => true,
     'radicado' => $radicado,
+    'firma' => firmar_radicado($radicado),
     'mensaje' => 'Recibimos tu solicitud. Un asesor se comunicará contigo.',
 ]);

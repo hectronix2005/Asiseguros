@@ -139,6 +139,18 @@ function resumen_solicitudes(array $sol): array
     return $r;
 }
 
+/**
+ * Los datos los escribe el público: una celda que empiece como fórmula se
+ * antecede con un apóstrofo para que la hoja de cálculo no la ejecute. Los
+ * teléfonos con «+» se dejan igual. El registro original no se toca.
+ */
+function celda_segura(mixed $v): string
+{
+    $v = (string)$v;
+    if (preg_match('/^\+[0-9 ().\-]*$/', $v) === 1) return $v;
+    return preg_match('/^[=+\-@\t\r]/', $v) === 1 ? "'" . $v : $v;
+}
+
 /** CSV de las solicitudes, con el detalle del paso 2 en columnas. */
 function csv_solicitudes(array $sol): string
 {
@@ -155,8 +167,8 @@ function csv_solicitudes(array $sol): string
          'Estado','Último cambio de estado','Atendió','Nota del seguimiento','Horas desde la llegada',
          'Autoriza','Versión autorización','Texto de la autorización',
          'Paso 2','Canal','Fuente (utm)','Medio (utm)','Campaña (utm)','Página de llegada','Sitio de origen'],
-        array_map(fn($k) => ucfirst(str_replace('_',' ',$k)), $claves)
-    ), ',', '"', '\\');
+        array_map(fn($k) => celda_segura(ucfirst(str_replace('_',' ',$k))), $claves)
+    ), ',', '"', '');
 
     foreach ($sol as $s) {
         $ultimo = $s['historial'] ? end($s['historial']) : [];
@@ -173,7 +185,8 @@ function csv_solicitudes(array $sol): string
             $s['procedencia']['sitio_referente'] ?? '',
         ];
         foreach ($claves as $k) $fila[] = $s['detalle'][$k] ?? '';
-        fputcsv($out, $fila, ',', '"', '\\');
+        // Sin carácter de escape: Excel solo entiende las comillas duplicadas.
+        fputcsv($out, array_map('celda_segura', $fila), ',', '"', '');
     }
     rewind($out);
     $csv = (string)stream_get_contents($out);
