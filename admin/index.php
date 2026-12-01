@@ -48,9 +48,10 @@ function hashGuardado(): ?string {
     return is_string($v) ? $v : null;
 }
 
+// La IP de la conexión: X-Forwarded-For lo escribe quien envía y permitiría
+// saltarse el bloqueo por intentos.
 function ip(): string {
-    $x = $_SERVER['HTTP_X_FORWARDED_FOR'] ?? $_SERVER['REMOTE_ADDR'] ?? '';
-    return trim(explode(',', (string)$x)[0]);
+    return (string)($_SERVER['REMOTE_ADDR'] ?? '');
 }
 
 function intentos(): array {
