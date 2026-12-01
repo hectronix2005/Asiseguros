@@ -8,7 +8,8 @@
  *
  * Seguridad: sin registro público, contraseñas solo como hash, bloqueo por usuario
  * y por IP, CSRF en cada envío, cookie de sesión HttpOnly y SameSite=Strict, y el
- * usuario se vuelve a leer en cada petición (desactivarlo corta su sesión al instante).
+ * usuario se vuelve a leer en cada petición (desactivarlo o cambiar su contraseña
+ * corta sus sesiones en la siguiente petición).
  */
 
 declare(strict_types=1);
@@ -58,6 +59,7 @@ if ($accion === 'entrar') {
         if ($r['ok']) {
             session_regenerate_id(true);
             $_SESSION['usuario'] = $r['usuario'];
+            $_SESSION['marca'] = $r['marca'];
             volver('/comercial/');
         }
         $aviso = $r['error']; $tipoAviso = 'error';
@@ -71,11 +73,15 @@ if ($accion === 'salir') {
     exit;
 }
 
-// El usuario se lee del archivo en cada petición: si lo desactivan, la sesión deja de valer
+// El usuario se lee del archivo en cada petición: si lo desactivan o cambia su contraseña, la sesión deja de valer
 $yo = null; $miUsuario = (string)($_SESSION['usuario'] ?? '');
 if ($miUsuario !== '') {
     $yo = crm_usuarios()[$miUsuario] ?? null;
-    if (!$yo || empty($yo['activo'])) { $_SESSION = []; $yo = null; $miUsuario = ''; }
+    if (!crm_sesion_vigente($yo, (string)($_SESSION['marca'] ?? ''))) {
+        session_regenerate_id(true);
+        $_SESSION = ['csrf' => bin2hex(random_bytes(32))];   // el formulario de entrada necesita uno nuevo
+        $yo = null; $miUsuario = '';
+    }
 }
 
 if ($yo && $accion === 'cambiar_clave') {
@@ -85,7 +91,11 @@ if ($yo && $accion === 'cambiar_clave') {
         $aviso = 'Las dos contraseñas nuevas no coinciden.'; $tipoAviso = 'error';
     } else {
         $r = crm_cambiar_clave($miUsuario, (string)($_POST['actual'] ?? ''), (string)($_POST['nueva'] ?? ''));
-        if ($r['ok']) { session_regenerate_id(true); volver('/comercial/', 'Contraseña actualizada.'); }
+        if ($r['ok']) {
+            session_regenerate_id(true);
+            $_SESSION['marca'] = $r['marca'];   // esta sesión sigue; las demás se cierran
+            volver('/comercial/', 'Contraseña actualizada.');
+        }
         $aviso = $r['error']; $tipoAviso = 'error';
     }
 }
