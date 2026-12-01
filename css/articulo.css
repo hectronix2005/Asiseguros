@@ -62,3 +62,7 @@
 .art-fuentes { font-size: .88rem; }
 .art-fuentes li { font-size: .88rem; }
 .art-autor { font-size: .85rem; color: var(--gray-500); border-top: 1px solid var(--gray-200); padding-top: 14px; margin-top: 18px; }
+
+.art-pie-guias { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 22px; padding: 22px 0; border-bottom: 1px solid rgba(255,255,255,.08); }
+.art-pie-guias a { font-size: .82rem; color: rgba(255,255,255,.78); }
+.art-pie-guias a:hover { color: var(--secondary); }

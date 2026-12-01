@@ -287,7 +287,7 @@ pagina = f'''<!DOCTYPE html>
   <link rel="preload" href="assets/fonts/montserrat-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/iconos.css?v=2">
   <link rel="stylesheet" href="css/styles.css?v=11">
-  <link rel="stylesheet" href="css/articulo.css?v=4">
+  <link rel="stylesheet" href="css/articulo.css?v=5">
   <link rel="stylesheet" href="css/catalogo.css?v=3">
   <script>document.documentElement.classList.add('js')</script>
   <script type="application/ld+json">
@@ -310,6 +310,7 @@ pagina = f'''<!DOCTYPE html>
           <li><a href="cotizar.html#contacto">Contacto</a></li>
         </ul>
       </nav>
+      <div class="menu-toggle" id="menuToggle" role="button" aria-label="Abrir menú"><span></span><span></span><span></span></div>
     </div>
   </header>
 
@@ -435,6 +436,16 @@ pagina = f'''<!DOCTYPE html>
 
   <footer class="footer">
     <div class="container">
+      <nav class="art-pie-guias" aria-label="Guías de seguros">
+        <a href="poliza-de-cumplimiento.html">Póliza de cumplimiento</a>
+        <a href="responsabilidad-civil-extracontractual.html">Responsabilidad civil</a>
+        <a href="todo-riesgo-contratista.html">Todo riesgo contratista</a>
+        <a href="poliza-de-manejo.html">Póliza de manejo</a>
+        <a href="seguro-transporte-de-carga.html">Transporte de carga</a>
+        <a href="poliza-judicial.html">Póliza judicial</a>
+        <a href="asesoria-juridica.html">Asesoría jurídica</a>
+        <a href="./#guias">Todas las guías</a>
+      </nav>
       <div class="footer-bottom">
         <span>&copy; 2026 AsiSeguros. Todos los derechos reservados.</span>
         <div class="footer-bottom-links">
