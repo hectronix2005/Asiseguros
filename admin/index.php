@@ -48,37 +48,73 @@ function hashGuardado(): ?string {
     return is_string($v) ? $v : null;
 }
 
-// La IP de la conexión: X-Forwarded-For lo escribe quien envía y permitiría
-// saltarse el bloqueo por intentos.
+/**
+ * Quién intenta entrar: la IP de la conexión (X-Forwarded-For lo escribe quien
+ * envía). En IPv6 una conexión dispone de un bloque /64 entero, así que se cuenta
+ * junto; las IPv4 escritas como IPv6 (::ffff:) se cuentan una por una.
+ */
 function ip(): string {
-    return (string)($_SERVER['REMOTE_ADDR'] ?? '');
-}
-
-function intentos(): array {
-    if (!is_file(ARCHIVO_INTENTOS)) return [];
-    return json_decode((string)file_get_contents(ARCHIVO_INTENTOS), true) ?: [];
-}
-
-function registrarIntento(bool $exito): void {
-    $d = intentos();
-    $k = md5(ip());
-    $ahora = time();
-    if ($exito) { unset($d[$k]); }
-    else {
-        $d[$k] = $d[$k] ?? ['n' => 0, 't' => $ahora];
-        if ($ahora - $d[$k]['t'] > BLOQUEO_SEG) $d[$k] = ['n' => 0, 't' => $ahora];
-        $d[$k]['n']++; $d[$k]['t'] = $ahora;
+    $ip  = (string)($_SERVER['REMOTE_ADDR'] ?? '');
+    $bin = @inet_pton($ip);
+    if ($bin !== false && strlen($bin) === 16 && substr($bin, 0, 12) !== str_repeat("\0", 10) . "\xff\xff") {
+        return bin2hex(substr($bin, 0, 8));
     }
-    @file_put_contents(ARCHIVO_INTENTOS, json_encode($d));
+    return $ip;
 }
 
-function bloqueado(): int {
-    $d = intentos();
-    $k = md5(ip());
-    if (!isset($d[$k])) return 0;
-    if ($d[$k]['n'] < MAX_INTENTOS) return 0;
-    $restante = BLOQUEO_SEG - (time() - $d[$k]['t']);
-    return max(0, $restante);
+/**
+ * Lee, cambia y guarda el contador bajo un mismo bloqueo, para que los envíos
+ * simultáneos se cuenten uno a uno. Devuelve false si no se pudo contar.
+ */
+function cambiarIntentos(callable $cambio): bool {
+    $fh = @fopen(ARCHIVO_INTENTOS, 'c+');
+    if ($fh === false || !flock($fh, LOCK_EX)) {
+        if ($fh !== false) fclose($fh);
+        error_log('AsiSeguros: no se pudo abrir el contador de accesos al panel.');
+        return false;
+    }
+    $crudo = trim((string)stream_get_contents($fh));
+    $d     = $crudo === '' ? [] : json_decode($crudo, true);
+    $sano  = is_array($d);
+    if (!$sano) {   // dañado: este intento se rechaza y el contador empieza de nuevo
+        error_log('AsiSeguros: el contador de accesos al panel estaba dañado.');
+        $d = [];
+    }
+    $ahora = time();
+    // Fuera los vencidos y cualquier registro con valores que no cuadren.
+    $d = array_filter($d, fn($r) => is_array($r) && is_int($r['n'] ?? null) && is_int($r['t'] ?? null)
+        && $r['t'] <= $ahora && $ahora - $r['t'] <= BLOQUEO_SEG);
+    if ($sano) $cambio($d);
+    $nuevo    = (string)json_encode((object)$d);
+    $guardado = ftruncate($fh, 0) && rewind($fh)
+        && fwrite($fh, $nuevo) === strlen($nuevo) && fflush($fh);
+    flock($fh, LOCK_UN);
+    fclose($fh);
+    if (!$guardado) error_log('AsiSeguros: no se pudo guardar el contador de accesos al panel.');
+    return $sano && $guardado;
+}
+
+/**
+ * Cuenta el intento ANTES de comprobar la contraseña. Devuelve 0 si puede
+ * seguir, los segundos que debe esperar si está bloqueado, o null si no se pudo
+ * contar (en ese caso no se deja entrar).
+ */
+function reservarIntento(): ?int {
+    $espera = 0;
+    $contado = cambiarIntentos(function (array &$d) use (&$espera) {
+        $k = md5(ip());
+        $r = $d[$k] ?? ['n' => 0, 't' => time()];
+        if ($r['n'] >= MAX_INTENTOS) {
+            $espera = max(1, BLOQUEO_SEG - (time() - $r['t']));
+            return;
+        }
+        $d[$k] = ['n' => $r['n'] + 1, 't' => time()];
+    });
+    return $contado ? $espera : null;
+}
+
+function limpiarIntentos(): void {
+    cambiarIntentos(function (array &$d) { unset($d[md5(ip())]); });
 }
 
 /* ---------------- Acciones ---------------- */
@@ -107,15 +143,16 @@ if ($accion === 'definir_clave' && !$hayClave) {
 }
 
 if ($accion === 'entrar') {
-    $espera = bloqueado();
-    if ($espera > 0) {
+    $espera = reservarIntento();
+    if ($espera === null) {
+        $aviso = 'No se puede iniciar sesión en este momento. Inténtalo de nuevo en unos minutos.';
+    } elseif ($espera > 0) {
         $aviso = 'Demasiados intentos fallidos. Espera ' . ceil($espera / 60) . ' minutos.';
     } elseif (password_verify((string)($_POST['clave'] ?? ''), (string)hashGuardado())) {
         session_regenerate_id(true);
         $_SESSION['ok'] = true;
-        registrarIntento(true);
+        limpiarIntentos();
     } else {
-        registrarIntento(false);
         $aviso = 'Contraseña incorrecta.';
     }
 }
