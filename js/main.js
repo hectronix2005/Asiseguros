@@ -55,11 +55,29 @@ document.addEventListener('DOMContentLoaded', () => {
     navMenu.classList.toggle('active');
     overlay.style.display = navMenu.classList.contains('active') ? 'block' : 'none';
     document.body.style.overflow = navMenu.classList.contains('active') ? 'hidden' : '';
+    menuToggle.setAttribute('aria-expanded', navMenu.classList.contains('active'));
   }
 
   if (menuToggle) {
-    menuToggle.addEventListener('click', toggleMenu);
+    menuToggle.addEventListener('click', (e) => {
+      toggleMenu();
+      // detail 0 = activado con teclado: el menú va antes del botón, así que se lleva el foco a su primer enlace
+      if (e.detail === 0 && navMenu.classList.contains('active')) {
+        const primero = navMenu.querySelector('a');
+        // el panel entra con una transición: se enfoca sin desplazar la página
+        if (primero) setTimeout(() => {
+          if (navMenu.classList.contains('active')) primero.focus({ preventScroll: true });
+        }, 350);
+      }
+    });
   }
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && navMenu && navMenu.classList.contains('active')) {
+      toggleMenu();
+      menuToggle.focus();
+    }
+  });
 
   overlay.addEventListener('click', toggleMenu);
 
