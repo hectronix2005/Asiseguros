@@ -33,7 +33,7 @@ function crm_escribir_json(string $ruta, array $datos): bool
 {
     $tmp = $ruta . '.tmp';
     $json = json_encode($datos, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT);
-    if ($json === false || @file_put_contents($tmp, $json, LOCK_EX) === false) return false;
+    if ($json === false || @file_put_contents($tmp, $json, LOCK_EX) !== strlen($json)) return false;
     @chmod($tmp, 0640);
     return @rename($tmp, $ruta);
 }
@@ -43,6 +43,37 @@ function crm_leer_json(string $ruta): array
     if (!is_file($ruta)) return [];
     $d = json_decode((string)@file_get_contents($ruta), true);
     return is_array($d) ? $d : [];
+}
+
+/**
+ * Ejecuta $fn con el candado del CRM: mientras tanto nadie más lee y reescribe
+ * los usuarios ni los intentos. $fn no debe llamar a otra función que tome el
+ * candado (se quedaría esperándose a sí misma).
+ */
+function crm_con_candado(callable $fn, mixed $siFalla): mixed
+{
+    $fh = @fopen(dir_datos() . '/.comercial.candado', 'c');
+    if ($fh === false || !flock($fh, LOCK_EX)) {
+        if ($fh !== false) fclose($fh);
+        error_log('AsiSeguros: no se pudo tomar el candado del CRM.');
+        return $siFalla;
+    }
+    try {
+        return $fn();
+    } finally {
+        flock($fh, LOCK_UN);
+        fclose($fh);
+    }
+}
+
+/** Como crm_leer_json, pero null si el archivo existe y no se puede entender. */
+function crm_leer_json_seguro(string $ruta): ?array
+{
+    if (!is_file($ruta)) return [];
+    $crudo = @file_get_contents($ruta);
+    if ($crudo === false) return null;
+    $d = json_decode($crudo, true);
+    return is_array($d) ? $d : null;
 }
 
 /* ---------------- Usuarios ---------------- */
@@ -68,22 +99,29 @@ function crm_crear_usuario(string $usuario, string $nombre, string $clave): arra
     if (!crm_usuario_valido($usuario)) return ['ok' => false, 'error' => 'El usuario va en minúsculas, de 3 a 30 caracteres: letras, números, punto, guion o guion bajo.'];
     if (mb_strlen($nombre) < 2)        return ['ok' => false, 'error' => 'Escribe el nombre de la persona.'];
     if (mb_strlen($clave) < CRM_CLAVE_MIN) return ['ok' => false, 'error' => 'La contraseña temporal debe tener al menos ' . CRM_CLAVE_MIN . ' caracteres.'];
-    $todos = crm_usuarios();
-    if (isset($todos[$usuario])) return ['ok' => false, 'error' => 'Ya existe ese usuario.'];
-    $todos[$usuario] = [
+    $nuevo = [
         'nombre' => $nombre, 'hash' => password_hash($clave, PASSWORD_DEFAULT),
         'activo' => true, 'debe_cambiar' => true, 'fallos' => 0, 'bloqueo_hasta' => 0,
         'creado' => date('c'),
     ];
-    return crm_guardar_usuarios($todos) ? ['ok' => true] : ['ok' => false, 'error' => 'No se pudo guardar (la carpeta de datos no permite escribir).'];
+    $sinGuardar = ['ok' => false, 'error' => 'No se pudo guardar (la carpeta de datos no permite escribir).'];
+    return crm_con_candado(function () use ($usuario, $nuevo, $sinGuardar) {
+        $todos = crm_leer_json_seguro(crm_archivo_usuarios());
+        if ($todos === null) return ['ok' => false, 'error' => 'El archivo de usuarios está dañado o no se puede leer; no se cambió nada. Pide soporte antes de crear usuarios.'];
+        if (isset($todos[$usuario])) return ['ok' => false, 'error' => 'Ya existe ese usuario.'];
+        $todos[$usuario] = $nuevo;
+        return crm_guardar_usuarios($todos) ? ['ok' => true] : $sinGuardar;
+    }, $sinGuardar);
 }
 
 function crm_actualizar_usuario(string $usuario, array $cambios): bool
 {
-    $todos = crm_usuarios();
-    if (!isset($todos[$usuario])) return false;
-    $todos[$usuario] = array_merge($todos[$usuario], $cambios);
-    return crm_guardar_usuarios($todos);
+    return crm_con_candado(function () use ($usuario, $cambios) {
+        $todos = crm_leer_json_seguro(crm_archivo_usuarios());
+        if ($todos === null || !isset($todos[$usuario])) return false;
+        $todos[$usuario] = array_merge($todos[$usuario], $cambios);
+        return crm_guardar_usuarios($todos);
+    }, false);
 }
 
 /** El administrador fija una contraseña temporal; la persona la cambia al entrar. */
@@ -107,29 +145,77 @@ function crm_cambiar_clave(string $usuario, string $actual, string $nueva): arra
 
 /* ---------------- Autenticación ---------------- */
 
-function crm_ip(): string { return (string)($_SERVER['REMOTE_ADDR'] ?? ''); }
-
-function crm_ip_bloqueada(): bool
+/** IP de la conexión; en IPv6 se cuenta junto el bloque /64 de quien se conecta. */
+function crm_ip(): string
 {
-    $d = crm_leer_json(dir_datos() . '/comercial-intentos.json');
-    $r = $d[md5(crm_ip())] ?? null;
-    return $r && time() - $r['t'] <= CRM_BLOQUEO_SEG && $r['n'] >= CRM_MAX_FALLOS_IP;
+    $ip  = (string)($_SERVER['REMOTE_ADDR'] ?? '');
+    $bin = @inet_pton($ip);
+    if ($bin !== false && strlen($bin) === 16 && substr($bin, 0, 12) !== str_repeat("\0", 10) . "\xff\xff") {
+        return bin2hex(substr($bin, 0, 8));
+    }
+    return $ip;
 }
 
-function crm_ip_registrar(bool $exito): void
+function crm_archivo_intentos(): string { return dir_datos() . '/comercial-intentos.json'; }
+
+/**
+ * Cuenta el intento (por IP y por usuario) ANTES de comprobar la contraseña, todo
+ * bajo el candado, para que los envíos simultáneos se cuenten uno a uno.
+ * 'estado': seguir | ip | cuenta | sin-contador. Si no se puede contar, no se entra.
+ * @return array{estado:string, usuario?:?array, hasta?:int}
+ */
+function crm_reservar_intento(string $usuario): array
 {
-    $ruta = dir_datos() . '/comercial-intentos.json';
-    $d = crm_leer_json($ruta);
-    $k = md5(crm_ip());
-    $ahora = time();
-    // Se limpian las IP viejas para que el archivo no crezca sin límite
-    foreach ($d as $clave => $r) if ($ahora - ($r['t'] ?? 0) > CRM_BLOQUEO_SEG) unset($d[$clave]);
-    if ($exito) {
-        unset($d[$k]);
-    } else {
-        $d[$k] = ['n' => ($d[$k]['n'] ?? 0) + 1, 't' => $ahora];
+    $sin = ['estado' => 'sin-contador'];
+    return crm_con_candado(function () use ($usuario, $sin) {
+        $ahora = time();
+        $ips = crm_leer_json_seguro(crm_archivo_intentos());
+        if ($ips === null) {   // dañado: este intento se rechaza y el contador empieza de nuevo
+            error_log('AsiSeguros: el contador de accesos del CRM estaba dañado.');
+            crm_escribir_json(crm_archivo_intentos(), []);
+            return $sin;
+        }
+        // Fuera los vencidos y cualquier registro con valores que no cuadren
+        $ips = array_filter($ips, fn($r) => is_array($r) && is_int($r['n'] ?? null) && is_int($r['t'] ?? null)
+            && $r['t'] <= $ahora && $ahora - $r['t'] <= CRM_BLOQUEO_SEG);
+
+        $k = md5(crm_ip());
+        if (($ips[$k]['n'] ?? 0) >= CRM_MAX_FALLOS_IP) return ['estado' => 'ip'];
+
+        $todos = crm_leer_json_seguro(crm_archivo_usuarios());
+        if ($todos === null) {
+            error_log('AsiSeguros: el archivo de usuarios del CRM no se puede leer.');
+            return $sin;
+        }
+        $u = crm_usuario_valido($usuario) ? ($todos[$usuario] ?? null) : null;
+        if ($u && (int)($u['bloqueo_hasta'] ?? 0) > $ahora) {
+            return ['estado' => 'cuenta', 'hasta' => (int)$u['bloqueo_hasta']];
+        }
+
+        $ips[$k] = ['n' => ($ips[$k]['n'] ?? 0) + 1, 't' => $ahora];
+        if (!crm_escribir_json(crm_archivo_intentos(), $ips)) return $sin;
+        if ($u) {
+            $fallos = (int)($u['fallos'] ?? 0) + 1;
+            $todos[$usuario] = array_merge($u, ['fallos' => $fallos,
+                'bloqueo_hasta' => $fallos >= CRM_MAX_FALLOS ? $ahora + CRM_BLOQUEO_SEG : 0]);
+        }
+        // Se guarda siempre: un fallo de disco responde igual exista o no el usuario
+        if (!crm_guardar_usuarios($todos)) return $sin;
+        return ['estado' => 'seguir', 'usuario' => $u];
+    }, $sin);
+}
+
+/** Tras un acceso correcto, el usuario y la IP vuelven a cero. */
+function crm_limpiar_intentos(string $usuario): void
+{
+    crm_con_candado(function () {
+        $ips = crm_leer_json_seguro(crm_archivo_intentos()) ?? [];
+        unset($ips[md5(crm_ip())]);
+        return crm_escribir_json(crm_archivo_intentos(), $ips);
+    }, false);
+    if (!crm_actualizar_usuario($usuario, ['fallos' => 0, 'bloqueo_hasta' => 0, 'ultimo_acceso' => date('c')])) {
+        error_log('AsiSeguros: no se pudo reiniciar el contador de un usuario del CRM.');
     }
-    crm_escribir_json($ruta, $d);
 }
 
 /**
@@ -139,32 +225,27 @@ function crm_ip_registrar(bool $exito): void
  */
 function crm_autenticar(string $usuario, string $clave): array
 {
-    $generico = ['ok' => false, 'error' => 'Usuario o contraseña incorrectos.'];
-    if (crm_ip_bloqueada()) return ['ok' => false, 'error' => 'Demasiados intentos. Espera unos minutos.'];
-
     $usuario = strtolower(trim($usuario));
-    $todos = crm_usuarios();
-    $u = crm_usuario_valido($usuario) ? ($todos[$usuario] ?? null) : null;
-
-    if ($u && (int)($u['bloqueo_hasta'] ?? 0) > time()) {
-        return ['ok' => false, 'error' => 'Cuenta bloqueada por intentos fallidos. Espera ' . (int)ceil(($u['bloqueo_hasta'] - time()) / 60) . ' minutos o pide al administrador que la restablezca.'];
+    $r = crm_reservar_intento($usuario);
+    if ($r['estado'] === 'sin-contador') return ['ok' => false, 'error' => 'No se puede iniciar sesión en este momento. Inténtalo de nuevo en unos minutos.'];
+    if ($r['estado'] === 'ip') return ['ok' => false, 'error' => 'Demasiados intentos. Espera unos minutos.'];
+    if ($r['estado'] === 'cuenta') {
+        return ['ok' => false, 'error' => 'Cuenta bloqueada por intentos fallidos. Espera ' . (int)ceil(($r['hasta'] - time()) / 60) . ' minutos o pide al administrador que la restablezca.'];
     }
+    $u = $r['usuario'];
 
-    // Con usuario inexistente también se calcula un hash, para que el tiempo no delate si existe
-    $hash = $u['hash'] ?? password_hash('sin-usuario', PASSWORD_DEFAULT);
-    $bien = password_verify($clave, (string)$hash);
+    // Con usuario inexistente se hace una operación del mismo costo, para que el tiempo no delate si existe
+    if ($u) {
+        $bien = password_verify($clave, (string)($u['hash'] ?? ''));
+    } else {
+        password_hash($clave, PASSWORD_DEFAULT);
+        $bien = false;
+    }
 
     if (!$u || empty($u['activo']) || !$bien) {
-        crm_ip_registrar(false);
-        if ($u) {
-            $fallos = (int)($u['fallos'] ?? 0) + 1;
-            crm_actualizar_usuario($usuario, ['fallos' => $fallos,
-                'bloqueo_hasta' => $fallos >= CRM_MAX_FALLOS ? time() + CRM_BLOQUEO_SEG : 0]);
-        }
-        return $generico;
+        return ['ok' => false, 'error' => 'Usuario o contraseña incorrectos.'];
     }
-    crm_ip_registrar(true);
-    crm_actualizar_usuario($usuario, ['fallos' => 0, 'bloqueo_hasta' => 0, 'ultimo_acceso' => date('c')]);
+    crm_limpiar_intentos($usuario);
     return ['ok' => true, 'usuario' => $usuario];
 }
 
