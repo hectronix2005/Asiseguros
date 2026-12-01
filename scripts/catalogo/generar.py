@@ -286,7 +286,7 @@ pagina = f'''<!DOCTYPE html>
 
   <link rel="preload" href="assets/fonts/montserrat-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/iconos.css?v=2">
-  <link rel="stylesheet" href="css/styles.css?v=12">
+  <link rel="stylesheet" href="css/styles.css?v=13">
   <link rel="stylesheet" href="css/articulo.css?v=5">
   <link rel="stylesheet" href="css/catalogo.css?v=3">
   <script>document.documentElement.classList.add('js')</script>

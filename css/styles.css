@@ -1633,13 +1633,16 @@ p {
     align-items: stretch;
     padding: 80px 24px 24px;
     gap: 0;
-    transition: right var(--transition);
+    /* cerrado queda oculto de verdad: así Tab no entra a sus enlaces fuera de la pantalla */
+    visibility: hidden;
+    transition: right var(--transition), visibility var(--transition);
     box-shadow: -4px 0 20px rgba(0,0,0,0.3);
     overflow-y: auto;
   }
 
   .nav-menu.active {
     right: 0;
+    visibility: visible;
   }
 
   .nav-menu > li > a {
@@ -1661,7 +1664,7 @@ p {
   .dropdown-menu {
     position: static;
     opacity: 1;
-    visibility: visible;
+    visibility: inherit;
     transform: none;
     box-shadow: none;
     background: rgba(255,255,255,0.05);
