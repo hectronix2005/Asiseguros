@@ -32,10 +32,11 @@ session_name('asiadmin');
 session_start();
 
 // Token contra envíos de formularios desde otros sitios. La cookie ya es
-// SameSite=Strict; esto es una segunda barrera para las acciones que escriben.
+// SameSite=Strict; esto es una segunda barrera para todo lo que se envía al panel.
 if (empty($_SESSION['csrf'])) $_SESSION['csrf'] = bin2hex(random_bytes(32));
 function token_valido(): bool {
-    return hash_equals((string)($_SESSION['csrf'] ?? ''), (string)($_POST['csrf'] ?? ''));
+    $enviado = $_POST['csrf'] ?? '';
+    return is_string($enviado) && hash_equals((string)($_SESSION['csrf'] ?? ''), $enviado);
 }
 
 $aviso = null;
@@ -120,6 +121,13 @@ function limpiarIntentos(): void {
 /* ---------------- Acciones ---------------- */
 $accion = $_POST['accion'] ?? '';
 
+// Ninguna acción se ejecuta sin el token, tampoco la entrada. Un envío rechazado
+// no cuenta como intento de acceso.
+if ($accion !== '' && !token_valido()) {
+    $aviso = 'La página caducó. Vuelve a intentarlo.';
+    $accion = '';
+}
+
 if ($accion === 'definir_clave' && !$hayClave) {
     $c1 = (string)($_POST['clave'] ?? '');
     $c2 = (string)($_POST['clave2'] ?? '');
@@ -135,6 +143,7 @@ if ($accion === 'definir_clave' && !$hayClave) {
         } else {
             @chmod(ARCHIVO_CLAVE, 0640);
             $_SESSION['ok'] = true;
+            $_SESSION['csrf'] = bin2hex(random_bytes(32));
             $hayClave = true;
             $aviso = 'Contraseña creada. Ya puedes cargar los documentos.';
             $tipoAviso = 'ok';
@@ -151,6 +160,7 @@ if ($accion === 'entrar') {
     } elseif (password_verify((string)($_POST['clave'] ?? ''), (string)hashGuardado())) {
         session_regenerate_id(true);
         $_SESSION['ok'] = true;
+        $_SESSION['csrf'] = bin2hex(random_bytes(32));
         limpiarIntentos();
     } else {
         $aviso = 'Contraseña incorrecta.';
@@ -463,7 +473,7 @@ function estadoDocumento(array $doc): array {
   <div class="cont">
     <h1>Documentos legales · AsiSeguros</h1>
     <?php if ($dentro): ?>
-      <form method="post"><input type="hidden" name="accion" value="salir"><button>Cerrar sesión</button></form>
+      <form method="post"><input type="hidden" name="accion" value="salir"><input type="hidden" name="csrf" value="<?= htmlspecialchars($_SESSION['csrf']) ?>"><button>Cerrar sesión</button></form>
     <?php endif; ?>
   </div>
 </div>
@@ -480,6 +490,7 @@ function estadoDocumento(array $doc): array {
     <p class="ayuda">Define la contraseña que protegerá este panel. Solo se pide una vez.</p>
     <form method="post">
       <input type="hidden" name="accion" value="definir_clave">
+      <input type="hidden" name="csrf" value="<?= htmlspecialchars($_SESSION['csrf']) ?>">
       <label for="c1">Contraseña (mínimo 10 caracteres)</label>
       <input type="password" id="c1" name="clave" required autocomplete="new-password">
       <label for="c2">Repetir contraseña</label>
@@ -493,6 +504,7 @@ function estadoDocumento(array $doc): array {
     <h2>Acceso</h2>
     <form method="post">
       <input type="hidden" name="accion" value="entrar">
+      <input type="hidden" name="csrf" value="<?= htmlspecialchars($_SESSION['csrf']) ?>">
       <label for="cl">Contraseña</label>
       <input type="password" id="cl" name="clave" required autocomplete="current-password">
       <button class="btn">Entrar</button>
@@ -531,6 +543,7 @@ function estadoDocumento(array $doc): array {
       </p>
       <form method="post" enctype="multipart/form-data">
         <input type="hidden" name="accion" value="publicar">
+        <input type="hidden" name="csrf" value="<?= htmlspecialchars($_SESSION['csrf']) ?>">
         <input type="hidden" name="interno" value="1">
         <input type="hidden" name="documento" value="<?= $clave ?>">
         <div class="fila">
@@ -867,6 +880,7 @@ function estadoDocumento(array $doc): array {
       </p>
       <form method="post" enctype="multipart/form-data">
         <input type="hidden" name="accion" value="publicar">
+        <input type="hidden" name="csrf" value="<?= htmlspecialchars($_SESSION['csrf']) ?>">
         <input type="hidden" name="documento" value="<?= $clave ?>">
         <div class="fila">
           <div>
