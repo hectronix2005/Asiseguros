@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+# Vuelve el sitio a una versión anterior (etiqueta vAAAA.MM.DD-N).
+# El hosting despliega main con un cron, así que el rollback es un commit en main
+# que deja el árbol igual al de la etiqueta; el cron lo publica en unos minutos.
+# Uso: bin/rollback [--seco] [versión]     (sin versión: la anterior a la desplegada)
+# NO restaura los datos (asiseguros-datos): eso lo decide Héctor (copias en ~/respaldos del hosting).
+set -euo pipefail
+SECO=0; VERSION=""
+for a in "$@"; do case "$a" in --seco) SECO=1;; -h|--help) sed -n 2,6p "$0"; exit 0;; *) VERSION="$a";; esac; done
+SONDA="${SONDA_URL:-https://asiseguros.com/}"
+cd "$(git rev-parse --show-toplevel)"
+git fetch --quiet origin main --tags
+TAGS=(); while IFS= read -r t; do [ -n "$t" ] && TAGS+=("$t"); done < <(git tag --list 'v[0-9]*.[0-9]*.[0-9]*-*' --sort=-creatordate --merged origin/main)
+[ "${#TAGS[@]}" -ge 1 ] || { echo "No hay etiquetas de versión todavía (la primera se crea al unir este PR)."; [ "$SECO" = 1 ] && exit 0; exit 1; }
+ACTUAL="${TAGS[0]}"
+if [ -z "$VERSION" ]; then
+  [ "${#TAGS[@]}" -ge 2 ] || { echo "Solo existe $ACTUAL; no hay versión anterior."; [ "$SECO" = 1 ] && exit 0 || exit 1; }
+  VERSION="${TAGS[1]}"
+fi
+git rev-parse -q --verify "refs/tags/$VERSION" >/dev/null || { echo "La etiqueta $VERSION no existe."; exit 1; }
+echo "Versión actual: $ACTUAL → destino: $VERSION"
+code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 15 "$SONDA" || true)
+echo "Sonda $SONDA: HTTP $code"
+if [ "$SECO" = 1 ]; then
+  echo "[seco] Haría: commit en main con el árbol de $VERSION, esperar al cron y comprobar la sonda. No toco nada."
+  echo "[seco] No restaura datos."
+  exit 0
+fi
+[ -z "$(git status --porcelain)" ] || { echo "Copia con cambios; aborto."; exit 1; }
+RAMA="rollback/$VERSION-$(date +%s)"
+git switch -q -c "$RAMA" origin/main
+git checkout "$VERSION" -- .
+# quita lo que existía en main y no en la versión destino
+git diff --name-only --diff-filter=A "$VERSION" origin/main | xargs -r git rm -q -f --
+git commit -q -m "rollback: vuelve a $VERSION (desde $ACTUAL)" || { echo "Nada que cambiar."; exit 0; }
+git push -q origin "$RAMA"
+gh pr create --base main --head "$RAMA" --title "rollback a $VERSION" --body "Deja el árbol igual a $VERSION. No restaura datos."
+gh pr merge "$RAMA" --squash --delete-branch
+AVISO="rollback de asiseguros: $ACTUAL → $VERSION (el cron publica en unos minutos)"
+{ bash ~/RubymineProjects/Ultron/monitor/bandeja.sh dejar-en air Ultron - <<<"$AVISO" \
+  || ssh air python3 ~/RubymineProjects/Ultron/web/wt_push.py --tag rollback "rollback asiseguros" "$AVISO"; } 2>/dev/null || true
+echo "Hecho. Comprueba $SONDA tras el cron."
