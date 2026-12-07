@@ -139,8 +139,10 @@ function docx_parrafo(DOMXPath $xp, DOMNode $p): array
         $t = htmlspecialchars($t, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
         $t = str_replace("\n", '<br>', $t);
 
-        if ($xp->query('./w:rPr/w:b', $run)->length > 0)  $t = "<strong>{$t}</strong>";
-        if ($xp->query('./w:rPr/w:i', $run)->length > 0)  $t = "<em>{$t}</em>";
+        // Word también escribe <w:b w:val="false"/> para decir «sin negrita».
+        $activo = './w:rPr/w:%s[not(@w:val="false" or @w:val="0" or @w:val="off")]';
+        if ($xp->query(sprintf($activo, 'b'), $run)->length > 0)  $t = "<strong>{$t}</strong>";
+        if ($xp->query(sprintf($activo, 'i'), $run)->length > 0)  $t = "<em>{$t}</em>";
 
         $partes[] = $t;
     }
