@@ -1,0 +1,29 @@
+# Etiqueta cada unión a main con vAAAA.MM.DD-N y crea la Release.
+# El hosting despliega main solo (cron + scripts/desplegar.sh), así que unir = desplegar.
+name: etiqueta-version
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: write
+concurrency: etiqueta-version
+jobs:
+  etiquetar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Crear etiqueta y Release (un fallo solo avisa)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          dia=$(date -u +%Y.%m.%d)
+          n=1
+          while git rev-parse -q --verify "refs/tags/v$dia-$n" >/dev/null; do n=$((n+1)); done
+          tag="v$dia-$n"
+          git config user.name "versionado"
+          git config user.email "versionado@users.noreply.github.com"
+          git tag -a "$tag" -m "Versión $tag" || { echo "::warning::no se pudo etiquetar"; exit 0; }
+          git push origin "$tag" || { echo "::warning::no se pudo subir la etiqueta"; exit 0; }
+          gh release create "$tag" --generate-notes --title "$tag" || echo "::warning::sin Release"
