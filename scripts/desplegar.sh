@@ -31,8 +31,16 @@ REGISTRO="$HOME/despliegue.log"
 
 cd "$REPO"
 
+# Versión fija: si existe ~/.version-fija (la escribe scripts/rollback.sh) se
+# despliega esa etiqueta en lugar de origin/main, hasta que se libere con
+# «scripts/rollback.sh --volver-a-main».
+PIN="$HOME/.version-fija"
 git fetch --quiet origin main
-git reset --quiet --hard origin/main
+if [ -s "$PIN" ] && git rev-parse -q --verify "$(cat "$PIN")^{commit}" >/dev/null; then
+  git reset --quiet --hard "$(cat "$PIN")"
+else
+  git reset --quiet --hard origin/main
+fi
 
 # El reset puede haber cambiado este mismo script, pero sh ya lo tiene cargado y
 # seguiría con la versión vieja: así se quedaron sin copiar las tres guías nuevas
@@ -166,3 +174,32 @@ fi
 
 echo "$AHORA" > "$MARCA"
 echo "$(date '+%Y-%m-%d %H:%M:%S') desplegado $AHORA" >> "$REGISTRO"
+
+# Sonda de salud y etiqueta de versión (vAAAA.MM.DD-N). Si la sonda falla y no
+# estamos ya dentro de un rollback, se vuelve UNA vez a la versión anterior.
+SONDA="${SONDA_URL:-https://www.asiseguros.com/}"
+sonda_ok() {
+  for _ in 1 2 3; do
+    curl -fsS -m 20 -o /dev/null "$SONDA" 2>/dev/null && return 0
+    sleep 5
+  done
+  return 1
+}
+if sonda_ok; then
+  if [ -z "${EN_ROLLBACK:-}" ] && [ ! -s "$PIN" ]; then
+    (
+      HOY=$(date +%Y.%m.%d)
+      N=$(git tag -l "v$HOY-*" | wc -l | tr -d ' ')
+      N=$((N + 1))
+      git tag -a "v$HOY-$N" -m "Despliegue $(date '+%Y-%m-%d %H:%M')" "$AHORA"
+      echo "$(date '+%Y-%m-%d %H:%M:%S') etiqueta v$HOY-$N" >> "$REGISTRO"
+      git push --quiet origin "v$HOY-$N" 2>/dev/null || true
+    ) || echo "$(date '+%Y-%m-%d %H:%M:%S') AVISO: no se pudo etiquetar" >> "$REGISTRO"
+  fi
+elif [ -z "${EN_ROLLBACK:-}" ]; then
+  echo "$(date '+%Y-%m-%d %H:%M:%S') SONDA FALLÓ tras desplegar $AHORA; rollback automático" >> "$REGISTRO"
+  EN_ROLLBACK=1 /bin/sh "$REPO/scripts/rollback.sh" --auto >> "$REGISTRO" 2>&1 || true
+  exit 1
+else
+  exit 1
+fi
