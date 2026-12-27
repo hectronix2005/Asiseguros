@@ -191,9 +191,12 @@ if sonda_ok; then
       HOY=$(date +%Y.%m.%d)
       N=$(git tag -l "v$HOY-*" | wc -l | tr -d ' ')
       N=$((N + 1))
-      git tag -a "v$HOY-$N" -m "Despliegue $(date '+%Y-%m-%d %H:%M')" "$AHORA"
-      echo "$(date '+%Y-%m-%d %H:%M:%S') etiqueta v$HOY-$N" >> "$REGISTRO"
-      git push --quiet origin "v$HOY-$N" 2>/dev/null || true
+      # Identidad propia: el hosting puede no tener una y la etiqueta anotada
+      # fallaría. Con «&&» porque aquí dentro «set -e» no actúa (el «||» de abajo).
+      GIT_COMMITTER_NAME="despliegue" GIT_COMMITTER_EMAIL="despliegue@localhost" \
+        git tag -a "v$HOY-$N" -m "Despliegue $(date '+%Y-%m-%d %H:%M')" "$AHORA" &&
+      echo "$(date '+%Y-%m-%d %H:%M:%S') etiqueta v$HOY-$N" >> "$REGISTRO" &&
+      { GIT_TERMINAL_PROMPT=0 git push --quiet origin "v$HOY-$N" 2>/dev/null || true; }
     ) || echo "$(date '+%Y-%m-%d %H:%M:%S') AVISO: no se pudo etiquetar" >> "$REGISTRO"
   fi
 elif [ -z "${EN_ROLLBACK:-}" ]; then
